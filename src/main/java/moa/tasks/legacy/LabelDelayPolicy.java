@@ -1,4 +1,4 @@
-package moa.tasks;
+package moa.tasks.legacy;
 
 import com.github.javacliparser.IntOption;
 import com.github.javacliparser.FloatOption;

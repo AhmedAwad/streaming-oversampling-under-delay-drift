@@ -13,7 +13,11 @@ import moa.classifiers.meta.imbalanced.onlinebagging.UOB;
 import moa.classifiers.meta.imbalanced.VFCSMOTE;
 import moa.classifiers.trees.HoeffdingAdaptiveTree;
 import moa.core.InstanceExample;
+import moa.core.ObjectRepository;
 import moa.streams.ArffFileStream;
+import com.github.javacliparser.FileOption;
+import com.github.javacliparser.IntOption;
+import com.github.javacliparser.StringOption;
 import com.yahoo.labs.samoa.instances.Instance;
 import com.yahoo.labs.samoa.instances.Instances;
 import com.yahoo.labs.samoa.instances.InstancesHeader;
@@ -22,6 +26,7 @@ import java.io.*;
 import java.nio.file.Files;
 import java.nio.file.Paths;
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.LinkedList;
 import java.util.List;
 import java.util.Queue;
@@ -29,84 +34,108 @@ import java.util.concurrent.*;
 import java.util.concurrent.atomic.AtomicInteger;
 
 /**
- * RunnerReevaluationV3_minimal
+ * RunnerSyntheticReeval
  *
- * Minimal re-evaluation runner with K=100 sampling.
+ * Parameterised MOA task: synthetic re-evaluation runner implementing the
+ * Grzenda et al. (2019) protocol with K-sampling. After each label release the model
+ * re-predicts the still-pending instances, capturing how arrival predictions are
+ * refined during the delay window (RQ2). rho = 0 is skipped (no refinement data).
  *
- * Optimizations:
- * - Skip ρ=0 (no re-evaluation data)
- * - Skip arrival file (already have from ValidationV3)
- * - Skip replay stats (already have from ValidationV3)
- * - Only log refined predictions (the new data)
+ * Invoke via the shaded jar, e.g.:
+ *   java -jar target/echo-1.0.0.jar "RunnerSyntheticReeval
+ *        -d <dataRoot> -o <outputDir> -l VFCSMOTE_ARF -r 0.25;1.0"
  *
- * Implements Grzenda et al. (2019) re-evaluation with K=100 sampling
+ * List-valued options are SEMICOLON-separated (SEA/SINE ARFF names embed a comma in
+ * the imbalance ratio, e.g. "sea_1,9.arff"). Gradual drift is inferred from a 'G' on
+ * the stream family (seaG_*, sineG_*).
  *
- * Output: {stream}_{learner}__rho{X}p{Y}__refined.csv
- * Format: instance_id,t_arrival,t_refinement,arrival_pred,refined_pred,delta_t
+ * Output: {driftFolder}__{stream}__{learner}__rho{X}p{Y}__refined.csv
+ *   columns: instance_id,t_arrival,t_refinement,arrival_pred,refined_pred,delta_t
  */
-public class RunnerReevaluationV3Minimal {
+public class RunnerSyntheticReeval extends ClassificationMainTask {
 
-    // ── Paths ─────────────────────────────────────────────────────────────────
+    private static final long serialVersionUID = 1L;
 
-    static final String DATA_ROOT   =
-            "C:/Work/BUiD/VFC-SMOTE/data/dataverse_files/Artificial Datasets/";
-    static final String OUTPUT_ROOT =
-            "C:/Work/BUiD/VFC-SMOTE/results_reevaluation_rho_0_25/";
+    @Override
+    public String getPurposeString() {
+        return "Synthetic re-evaluation sweep (Grzenda 2019, K-sampled): re-predicts pending "
+             + "instances during the delay window to measure recovery (RQ2).";
+    }
 
-    static final String CHECKPOINT_FILE = OUTPUT_ROOT + "checkpoint.log";
+    // ── Options ────────────────────────────────────────────────────────────────
+
+    public FileOption dataRootOption = new FileOption(
+            "dataRoot", 'd',
+            "Root directory containing the drift-type subfolders of ARFF streams.",
+            "C:/Work/BUiD/VFC-SMOTE/data/dataverse_files/Artificial Datasets/", null, true);
+
+    public FileOption outputDirOption = new FileOption(
+            "outputDir", 'o',
+            "Directory for per-cell refined CSV outputs and checkpoint.log.",
+            "C:/Work/BUiD/VFC-SMOTE/results_reevaluation_rho_0_25/", null, true);
+
+    public StringOption driftFoldersOption = new StringOption(
+            "driftFolders", 'f',
+            "Semicolon-separated drift-type subfolders under dataRoot.",
+            "P.y_x. cd");
+
+    public StringOption streamsOption = new StringOption(
+            "streams", 's',
+            "Semicolon-separated ARFF filenames. Gradual drift is inferred from a 'G' on "
+            + "the stream family (seaG_*, sineG_*); anything else is treated as sudden drift.",
+            "sea_1,9.arff;sea_2,8.arff;sea_3,7.arff;"
+            + "seaG_1,9.arff;seaG_2,8.arff;seaG_3,7.arff");
+
+    public StringOption learnersOption = new StringOption(
+            "learners", 'l',
+            "Semicolon-separated learner keys to sweep. Known keys: ARF, HAT, KNN, NV, SWT, "
+            + "OzaBag, CSMOTE, RB, OOB, UOB, VFCSMOTE_ARF, VFCSMOTE_HAT, VFCSMOTE_KNN, "
+            + "VFCSMOTE_NV, VFCSMOTE_SWT.",
+            "ARF;HAT;KNN;NV;SWT;OzaBag;CSMOTE;RB;OOB;UOB;"
+            + "VFCSMOTE_ARF;VFCSMOTE_HAT;VFCSMOTE_KNN;VFCSMOTE_NV;VFCSMOTE_SWT");
+
+    public StringOption rhosOption = new StringOption(
+            "rhos", 'r',
+            "Semicolon-separated delay ratios rho = delta/W. rho=0 yields no refinement data "
+            + "and is normally omitted here.",
+            "0.25;1.0;2.0");
+
+    public IntOption reevalIntervalOption = new IntOption(
+            "reevalInterval", 'k',
+            "Re-evaluate the pending queue every K label releases (K-sampling).",
+            100, 1, Integer.MAX_VALUE);
+
+    public IntOption threadsOption = new IntOption(
+            "threads", 't',
+            "Number of worker threads for the parallel sweep.",
+            Runtime.getRuntime().availableProcessors(), 1, Integer.MAX_VALUE);
+
+    public IntOption instanceLimitOption = new IntOption(
+            "instanceLimit", 'i',
+            "Maximum instances read per stream.",
+            100_000, 1, Integer.MAX_VALUE);
+
+    public IntOption driftWidthOption = new IntOption(
+            "driftWidth", 'w',
+            "Drift window width W in steps (delta = round(rho * W)).",
+            10_000, 1, Integer.MAX_VALUE);
+
+    // ── Runtime configuration (set from options at task start) ──────────────────
+
+    static String DATA_ROOT;
+    static String OUTPUT_ROOT;
+    static String CHECKPOINT_FILE;
+    static int    INSTANCE_LIMIT        = 100_000;
+    static int    DRIFT_WIDTH_W         = 10_000;
+    static int    REEVALUATION_INTERVAL = 100;
+
+    // VFC-SMOTE paper parameters (Section 4) — fixed
+    static final int    MIN_SIZE_ALLOWED = 100;
+    static final double PERC_CORR_CLASS  = 1.0;
 
     // ── Synchronization locks ─────────────────────────────────────────────────
 
     static final Object CHECKPOINT_LOCK = new Object();
-
-    // ── Experiment parameters ─────────────────────────────────────────────────
-
-    static final int    INSTANCE_LIMIT   = 100_000;
-    static final int    DRIFT_SUDDEN     = 50_000;
-    static final int    DRIFT_GRAD_START = 45_000;
-    static final int    DRIFT_GRAD_END   = 55_000;
-    static final int    DRIFT_WIDTH_W    = 10_000;
-
-    // VFC-SMOTE paper parameters (Section 4)
-    static final int    MIN_SIZE_ALLOWED = 100;
-    static final double PERC_CORR_CLASS  = 1.0;
-
-    // Re-evaluation sampling: re-evaluate every K labels (not every label)
-    // K=100 → 100x data reduction while preserving recovery dynamics
-    static final int REEVALUATION_INTERVAL = 100;
-
-    // ── Parallelism ───────────────────────────────────────────────────────────
-
-    static final int N_THREADS = Runtime.getRuntime().availableProcessors();
-
-    // ── Dataset matrix ────────────────────────────────────────────────────────
-
-    static final String[] DRIFT_FOLDERS = {
-//            "P.y. cd",
-//            "P.x_y. cd",
-            "P.y_x. cd",
-    };
-
-    static final Object[][] STREAMS = {
-            {"sea_1,9.arff",   true},
-            {"sea_2,8.arff",   true},
-            {"sea_3,7.arff",   true},
-//            {"sea_4,6.arff",   true},
-            {"seaG_1,9.arff",  false},
-            {"seaG_2,8.arff",  false},
-            {"seaG_3,7.arff",  false},
-//            {"seaG_4,6.arff",  false},
-//            {"sine_1,9.arff",  true},
-//            {"sine_2,8.arff",  true},
-//            {"sine_3,7.arff",  true},
-//            {"sine_4,6.arff",  true},
-//            {"sineG_1,9.arff", false},
-//            {"sineG_2,8.arff", false},
-//            {"sineG_3,7.arff", false},
-//            {"sineG_4,6.arff", false},
-    };
-
-    static final double[] RHO_VALUES = {0.25, 1.0, 2.0};  // Skip ρ=0 (no re-evaluation data)
 
     // ── Learner factory ───────────────────────────────────────────────────────
 
@@ -115,29 +144,27 @@ public class RunnerReevaluationV3Minimal {
         Classifier create(boolean delayed);
     }
 
-    // ── Learner registry ──────────────────────────────────────────────────────
+    /** Full learner registry; the -l option selects an ordered subset of these keys. */
+    static LinkedHashMap<String, LearnerFactory> buildRegistry() {
+        LinkedHashMap<String, LearnerFactory> m = new LinkedHashMap<>();
+        m.put("ARF",          (d) -> makeARF());
+        m.put("HAT",          (d) -> makeHAT());
+        m.put("KNN",          (d) -> makeKNN());
+        m.put("NV",           (d) -> makeNV());
+        m.put("SWT",          RunnerSyntheticReeval::makeSWT);
+        m.put("OzaBag",       (d) -> makeOzaBag());
+        m.put("CSMOTE",       (d) -> makeCSmote());
+        m.put("RB",           (d) -> makeRB());
+        m.put("OOB",          (d) -> makeOOB());
+        m.put("UOB",          (d) -> makeUOB());
+        m.put("VFCSMOTE_ARF", (d) -> makeVFCSMOTE_ARF());
+        m.put("VFCSMOTE_HAT", (d) -> makeVFCSMOTE_HAT());
+        m.put("VFCSMOTE_KNN", (d) -> makeVFCSMOTE_KNN());
+        m.put("VFCSMOTE_NV",  (d) -> makeVFCSMOTE_NV());
+        m.put("VFCSMOTE_SWT", RunnerSyntheticReeval::makeVFCSMOTE_SWT);
+        return m;
+    }
 
-    static final Object[][] LEARNERS = {
-//            {"ARF",          (LearnerFactory) (d) -> makeARF()          },
-//            {"OOB",          (LearnerFactory) (d) -> makeOOB()          },
-//            {"UOB",          (LearnerFactory) (d) -> makeUOB()          },
-//            {"CSMOTE",       (LearnerFactory) (d) -> makeCSmote()       },
-//            {"RB",           (LearnerFactory) (d) -> makeRB()           },
-//            {"VFCSMOTE_ARF", (LearnerFactory) (d) -> makeVFCSMOTE_ARF() },
-            {"HAT",          (LearnerFactory) (d) -> makeHAT()          },
-            {"SWT",          (LearnerFactory)  RunnerReevaluationV3Minimal::makeSWT},
-            {"OzaBag",       (LearnerFactory) (d) -> makeOzaBag()       },
-            {"KNN",       (LearnerFactory) (d) -> makeKNN()       },
-            {"NV",       (LearnerFactory) (d) -> makeNV()       },
-//            {"VFCSMOTE_HAT", (LearnerFactory) (d) -> makeVFCSMOTE_HAT() },
-//            {"VFCSMOTE_NV",  (LearnerFactory) (d) -> makeVFCSMOTE_NV()  },
-//            {"VFCSMOTE_KNN", (LearnerFactory) (d) -> makeVFCSMOTE_KNN() },
-//            {"VFCSMOTE_SWT", (LearnerFactory)       RunnerReevaluationV1::makeVFCSMOTE_SWT},
-    };
-
-    //all 6 streams
-    // learners round 1: OOB, UOB, RB, all rhos
-    // Learners round 2: ARF, CSMOTE, VFC_*
     // ── Factories ─────────────────────────────────────────────────────────────
 
     static Classifier makeARF()    { return new AdaptiveRandomForest();  }
@@ -145,19 +172,17 @@ public class RunnerReevaluationV3Minimal {
     static Classifier makeUOB()    { return new UOB();                   }
     static Classifier makeCSmote() { return new CSMOTE();                }
     static Classifier makeRB()     { return new RebalanceStream();       }
-
     static Classifier makeHAT()    { return new HoeffdingAdaptiveTree(); }
-    static Classifier makeOzaBag()    { return new OzaBag();             }
-
-    static Classifier makeKNN()    { return new kNN();             }
-    static Classifier makeNV()    { return new NaiveBayes();             }
-    static Classifier makeSWT(boolean delayed)    {
+    static Classifier makeOzaBag() { return new OzaBag();                }
+    static Classifier makeKNN()    { return new kNN();                   }
+    static Classifier makeNV()     { return new NaiveBayes();            }
+    static Classifier makeSWT(boolean delayed) {
         TemporallyAugmentedClassifier swt = new TemporallyAugmentedClassifier();
         swt.baseLearnerOption.setCurrentObject(new AdaptiveRandomForest());
-        if (delayed)
-            swt.labelDelayOption.set();
+        if (delayed) swt.labelDelayOption.set();
         return swt;
     }
+
     static VFCSMOTE makeVFCSMOTE(Classifier base) {
         VFCSMOTE v = new VFCSMOTE();
         v.minSizeAllowedOption.setValue(MIN_SIZE_ALLOWED);
@@ -176,6 +201,36 @@ public class RunnerReevaluationV3Minimal {
         swt.baseLearnerOption.setCurrentObject(new AdaptiveRandomForest());
         if (delayed) swt.labelDelayOption.set();
         return makeVFCSMOTE(swt);
+    }
+
+    // ── Option parsing helpers ──────────────────────────────────────────────────
+
+    static List<String> splitList(String s) {
+        List<String> out = new ArrayList<>();
+        if (s == null) return out;
+        for (String p : s.split(";")) {
+            String t = p.trim();
+            if (!t.isEmpty()) out.add(t);
+        }
+        return out;
+    }
+
+    static double[] parseDoubles(String s) {
+        List<String> parts = splitList(s);
+        double[] d = new double[parts.size()];
+        for (int i = 0; i < parts.size(); i++) d[i] = Double.parseDouble(parts.get(i));
+        return d;
+    }
+
+    static boolean isGradual(String filename) {
+        int us = filename.indexOf('_');
+        String family = us > 0 ? filename.substring(0, us) : filename;
+        return family.endsWith("G");
+    }
+
+    static String withTrailingSlash(String p) {
+        if (p == null || p.isEmpty()) return p;
+        return (p.endsWith("/") || p.endsWith("\\")) ? p : p + "/";
     }
 
     // ── Checkpoint ────────────────────────────────────────────────────────────
@@ -228,16 +283,57 @@ public class RunnerReevaluationV3Minimal {
         }
     }
 
-    // ── Main ──────────────────────────────────────────────────────────────────
+    // ── Convenience entry point for direct (IDE / -cp) execution ────────────────
 
     public static void main(String[] args) throws Exception {
+        RunnerSyntheticReeval task = new RunnerSyntheticReeval();
+        if (args.length > 0) {
+            task.getOptions().setViaCLIString(String.join(" ", args));
+        }
+        task.prepareForUse();
+        System.out.println(task.doMainTask(new NullMonitor(), null));
+    }
+
+    // ── Task body ───────────────────────────────────────────────────────────────
+
+    @Override
+    public Object doMainTask(TaskMonitor monitor, ObjectRepository repository) {
+        try {
+            return runSweep(monitor);
+        } catch (Exception e) {
+            throw new RuntimeException("RunnerSyntheticReeval failed: " + e.getMessage(), e);
+        }
+    }
+
+    String runSweep(TaskMonitor monitor) throws Exception {
+
+        DATA_ROOT             = withTrailingSlash(dataRootOption.getValue());
+        OUTPUT_ROOT           = withTrailingSlash(outputDirOption.getValue());
+        CHECKPOINT_FILE       = OUTPUT_ROOT + "checkpoint.log";
+        INSTANCE_LIMIT        = instanceLimitOption.getValue();
+        DRIFT_WIDTH_W         = driftWidthOption.getValue();
+        REEVALUATION_INTERVAL = reevalIntervalOption.getValue();
+        int nThreads          = threadsOption.getValue();
+
+        List<String> driftFolders = splitList(driftFoldersOption.getValue());
+        List<String> streamFiles  = splitList(streamsOption.getValue());
+        List<String> learnerNames = splitList(learnersOption.getValue());
+        double[]     rhoValues    = parseDoubles(rhosOption.getValue());
+
+        LinkedHashMap<String, LearnerFactory> registry = buildRegistry();
+        for (String name : learnerNames) {
+            if (!registry.containsKey(name)) {
+                throw new IllegalArgumentException(
+                        "Unknown learner key '" + name + "'. Known keys: " + registry.keySet());
+            }
+        }
 
         new File(OUTPUT_ROOT).mkdirs();
 
-        int totalRuns = DRIFT_FOLDERS.length
-                * STREAMS.length
-                * LEARNERS.length
-                * RHO_VALUES.length;  // 3 × 16 × 10 × 4 = 1,920
+        int totalRuns = driftFolders.size()
+                * streamFiles.size()
+                * learnerNames.size()
+                * rhoValues.length;
 
         Checkpoint cp = readCheckpoint();
 
@@ -248,44 +344,45 @@ public class RunnerReevaluationV3Minimal {
             String response = reader.readLine().trim().toLowerCase();
             if (!response.equals("y")) {
                 System.out.println("Exiting. Delete checkpoint.log to force restart.");
-                return;
+                return "Skipped: previous run already complete (" + OUTPUT_ROOT + ").";
             }
             new File(CHECKPOINT_FILE).delete();
             cp = new Checkpoint(-1, false);
         }
 
         int startFrom = cp.lastCompleted + 1;
-        System.out.printf("=== RunnerReevaluationV3Minimal ===%n");
+        monitor.setCurrentActivity("RunnerSyntheticReeval: " + totalRuns + " runs", -1.0);
+        System.out.printf("=== RunnerSyntheticReeval ===%n");
         System.out.printf("  Total runs : %d%n", totalRuns);
         System.out.printf("  Resuming from run: %d%n", startFrom);
-        System.out.printf("  Threads    : %d%n", N_THREADS);
+        System.out.printf("  Threads    : %d%n", nThreads);
+        System.out.printf("  K (reeval) : %d%n", REEVALUATION_INTERVAL);
+        System.out.printf("  Learners   : %s%n", learnerNames);
         System.out.printf("  Output     : %s%n%n", OUTPUT_ROOT);
 
         AtomicInteger completed = new AtomicInteger(startFrom);
         long wallStart = System.currentTimeMillis();
 
-        ExecutorService pool = Executors.newFixedThreadPool(N_THREADS);
+        ExecutorService pool = Executors.newFixedThreadPool(nThreads);
         List<Future<?>> futures = new ArrayList<>();
 
         // Build run list and pre-load streams
         List<RunConfig> runs = new ArrayList<>();
         int runIndex = 0;
 
-        for (String driftFolder : DRIFT_FOLDERS) {
-            for (Object[] streamEntry : STREAMS) {
-                final String  filename = (String)  streamEntry[0];
-                final boolean isSudden = (boolean) streamEntry[1];
+        for (String driftFolder : driftFolders) {
+            for (String filename : streamFiles) {
+                final boolean isSudden = !isGradual(filename);
                 final String  filePath = DATA_ROOT + driftFolder + "/" + filename;
 
                 final PreloadedStream ps = loadStream(filePath);
                 System.out.printf("  Loaded: %s/%s (%d instances)%n",
                         driftFolder, filename, ps.instances.size());
 
-                for (Object[] learnerEntry : LEARNERS) {
-                    final String learnerName = (String) learnerEntry[0];
-                    final LearnerFactory factory = (LearnerFactory) learnerEntry[1];
+                for (String learnerName : learnerNames) {
+                    final LearnerFactory factory = registry.get(learnerName);
 
-                    for (double rho : RHO_VALUES) {
+                    for (double rho : rhoValues) {
                         runs.add(new RunConfig(
                                 runIndex++, driftFolder, filename, isSudden,
                                 ps, learnerName, factory, rho));
@@ -347,8 +444,15 @@ public class RunnerReevaluationV3Minimal {
         pool.awaitTermination(Long.MAX_VALUE, TimeUnit.HOURS);
 
         long elapsed = (System.currentTimeMillis() - wallStart) / 1000;
-        System.out.printf("%n=== All %d runs complete in %ds. Results: %s ===%n",
+        String summary = String.format("All %d runs complete in %ds. Results: %s",
                 totalRuns, elapsed, OUTPUT_ROOT);
+        System.out.printf("%n=== %s ===%n", summary);
+        return summary;
+    }
+
+    @Override
+    public Class<?> getTaskResultType() {
+        return String.class;
     }
 
     // ── Run configuration ─────────────────────────────────────────────────────
@@ -428,11 +532,8 @@ public class RunnerReevaluationV3Minimal {
         // ── Main stream loop ──────────────────────────────────────────────────
         for (int i = 0; i < ps.instances.size(); i++) {
 
-            // Progress indicator every 10k instances
+            // Progress indicator every 1k instances
             if (i % 1000 == 0 && i > 0) {
-//                System.out.printf("  [Progress] %d/%d (%.1f%%) | t=%d | pending=%d%n",
-//                        i, ps.instances.size(), (i * 100.0) / ps.instances.size(), t, pending.size());
-
                 System.out.printf("\r  Learner %s progress: %d/%d (%.1f%%) | Pending: %d\n",
                         learner.getClass().getSimpleName(),
                         i, ps.instances.size(),

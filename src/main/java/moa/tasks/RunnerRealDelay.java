@@ -13,8 +13,11 @@ import moa.classifiers.meta.imbalanced.onlinebagging.UOB;
 import moa.classifiers.meta.imbalanced.others.RebalanceStream;
 import moa.classifiers.trees.HoeffdingAdaptiveTree;
 import moa.core.InstanceExample;
+import moa.core.ObjectRepository;
 import moa.streams.ArffFileStream;
-import com.yahoo.labs.samoa.instances.DenseInstance;
+import com.github.javacliparser.FileOption;
+import com.github.javacliparser.IntOption;
+import com.github.javacliparser.StringOption;
 import com.yahoo.labs.samoa.instances.Instance;
 import com.yahoo.labs.samoa.instances.Instances;
 import com.yahoo.labs.samoa.instances.InstancesHeader;
@@ -23,124 +26,127 @@ import java.io.*;
 import java.nio.file.Files;
 import java.nio.file.Paths;
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.LinkedList;
 import java.util.List;
 import java.util.Queue;
-import java.util.Random;
 import java.util.concurrent.*;
 import java.util.concurrent.atomic.AtomicInteger;
 
 /**
- * RunnerRealV3WithReplayTracking
+ * RunnerRealDelay
  *
- * Real-dataset prequential runner with replay/synthetic tracking.
- * NO re-evaluation: each instance is predicted once at arrival and logged.
+ * Parameterised MOA task: real-dataset prequential runner with replay/synthetic
+ * tracking. NO re-evaluation — each instance is predicted once at arrival and logged
+ * (RQ1 arrival predictions + RQ3 replay overhead).
  *
- * Scope:
- *   3 datasets × 15 learners × 4 delay% = 180 runs
+ * Invoke via the shaded jar, e.g.:
+ *   java -jar target/echo-1.0.0.jar "RunnerRealDelay
+ *        -d <dataRoot> -o <outputDir> -l ARF;VFCSMOTE_ARF -r 0.0;0.005"
  *
- * Delay parameterisation (matches RunnerRealReevaluationV3Minimal):
- *   Δ = Math.round(δ% · streamSize),  δ ∈ {0%, 0.1%, 0.5%, 1.0%}
+ * List-valued options are SEMICOLON-separated. Each dataset entry is
+ * "file.arff" or "file.arff:DisplayName"; the display name (default = filename stem)
+ * is used in output filenames. Stream size is read from the loaded file and the
+ * delay is Δ = round(δ% · size).
  *
- * File naming matches the re-eval runner:
- *   {dataset}__{learner}__delta{X}p{Y}pct.csv             (performance)
+ * Output:
+ *   {dataset}__{learner}__delta{X}p{Y}pct.csv             (per-release events)
  *   {dataset}__{learner}__delta{X}p{Y}pct__replayStats.csv (overhead)
- *   The "." → "p" substitution is locale-independent (avoids "0,5" on
- *   non-US locales) and lets the two runners' outputs be cross-referenced.
  *
- * Replay tracking:
- *   - VFC-SMOTE / CSMOTE / RebalanceStream: cumulative synthetics generated
- *   - OOB / UOB: cumulative resampled instances
- *   - ECHO replay: DISABLED in this runner (see comment block below)
- *
- * Checkpoint:
- *   Set-based; runs may finish out of order under the thread pool.
- *   SUCCESS is written only after the pool drains AND every run index is
- *   present in the log AND no worker threw. Resume re-runs only the
- *   missing indices, on the assumption that DATASETS / LEARNERS /
- *   DELAY_PERCENTAGES are unchanged between sessions.
+ * Checkpoint: set-based; runs may finish out of order. SUCCESS is written only after
+ * the pool drains AND every run index is present AND no worker threw. Resume re-runs
+ * only the missing indices (assuming datasets/learners/deltas are unchanged).
  */
-public class RunnerRealV3WithReplayTracking {
+public class RunnerRealDelay extends ClassificationMainTask {
 
-    // ── Paths ─────────────────────────────────────────────────────────────────
+    private static final long serialVersionUID = 1L;
 
-    static final String DATA_ROOT   =
-            "F:/Work/BUiD/VFC-SMOTE/data/dataverse_files/Real Datasets/";
-    static final String OUTPUT_ROOT =
-            "F:/Work/BUiD/VFC-SMOTE/results_real_v3_replay_new_datasets_CSMOTE_INSECT/";
-    static final String CHECKPOINT_FILE =
-            OUTPUT_ROOT + "checkpoint.log";
+    @Override
+    public String getPurposeString() {
+        return "Real-dataset delay sweep (datasets x learners x delay%) with replay/synthetic "
+             + "tracking. Logs per-release arrival predictions (RQ1) and replay overhead (RQ3).";
+    }
+
+    // ── Options ────────────────────────────────────────────────────────────────
+
+    public FileOption dataRootOption = new FileOption(
+            "dataRoot", 'd',
+            "Directory containing the real-dataset ARFF files.",
+            "C:/Work/BUiD/VFC-SMOTE/data/dataverse_files/Real Datasets/", null, true);
+
+    public FileOption outputDirOption = new FileOption(
+            "outputDir", 'o',
+            "Directory for per-cell CSV outputs and checkpoint.log.",
+            "C:/Work/BUiD/VFC-SMOTE/results_real_v3_replay/", null, true);
+
+    public StringOption datasetsOption = new StringOption(
+            "datasets", 's',
+            "Semicolon-separated datasets, each 'file.arff' or 'file.arff:DisplayName'. "
+            + "DisplayName (default = filename stem) is used in output names.",
+            "ForestCoverType.arff:Covertype;"
+            + "INSECTS-abrupt_imbalanced.arff:Insects;"
+            + "creditcard.arff:CreditCard");
+
+    public StringOption learnersOption = new StringOption(
+            "learners", 'l',
+            "Semicolon-separated learner keys. Known keys: ARF, HAT, KNN, NV, SWT, OzaBag, "
+            + "CSMOTE, RB, OOB, UOB, VFCSMOTE_ARF, VFCSMOTE_HAT, VFCSMOTE_KNN, VFCSMOTE_NV, "
+            + "VFCSMOTE_SWT.",
+            "ARF;HAT;KNN;NV;SWT;OzaBag;CSMOTE;RB;OOB;UOB;"
+            + "VFCSMOTE_ARF;VFCSMOTE_HAT;VFCSMOTE_KNN;VFCSMOTE_NV;VFCSMOTE_SWT");
+
+    public StringOption deltaPercentsOption = new StringOption(
+            "deltaPercents", 'r',
+            "Semicolon-separated delays as a fraction of stream size (0.001 = 0.1%). "
+            + "0.0 is the no-delay baseline.",
+            "0.0;0.001;0.005;0.01");
+
+    public IntOption threadsOption = new IntOption(
+            "threads", 't',
+            "Number of worker threads for the parallel sweep.",
+            Runtime.getRuntime().availableProcessors(), 1, Integer.MAX_VALUE);
+
+    // ── Runtime configuration (set from options at task start) ──────────────────
+
+    static String DATA_ROOT;
+    static String OUTPUT_ROOT;
+    static String CHECKPOINT_FILE;
+
+    // VFC-SMOTE paper parameters (Section 4) — fixed
+    static final int    MIN_SIZE_ALLOWED = 100;
+    static final double PERC_CORR_CLASS  = 1.0;
 
     // ── Checkpoint lock for thread-safe logging ───────────────────────────────
 
     static final Object CHECKPOINT_LOCK = new Object();
 
-    // ── Experiment parameters ─────────────────────────────────────────────────
-
-    static final int    MIN_SIZE_ALLOWED = 100;
-    static final double PERC_CORR_CLASS  = 1.0;
-
-    // ECHO hyperparameters — kept for reference only; ECHO is disabled here.
-    static final int    ECHO_CAPACITY      = 20_000;
-    static final int    ECHO_WARMUP        = 100;
-    static final double ECHO_TAU           = 0.1;
-    static final double ECHO_EMA_BETA      = 0.9;
-    static final double ECHO_TRACE_LAMBDA  = 0.5;
-    static final double ECHO_DRIFT_THRESH  = 0.05;
-    static final int    ECHO_DRIFT_COOLDOWN= 10_000;
-    static final double ECHO_ETA           = 0.0001;
-    static final double ECHO_ETA_BOOST     = 0.0005;
-    static final double ECHO_KAPPA         = 2.0;
-    static final int    ECHO_K_MIN         = 1;
-    static final int    ECHO_K_MAX         = 20;
-    static final double ECHO_C_BUDGET      = 10.0;
-    static final double ECHO_RATE_EMA_BETA = 0.9;
-    static final double ECHO_RATE_THRESHOLD= 5.0;
-
-    // ── Parallelism ───────────────────────────────────────────────────────────
-
-    static final int N_THREADS = Runtime.getRuntime().availableProcessors();
-
-    // ── Dataset registry ──────────────────────────────────────────────────────
-
-    static final Object[][] DATASETS = {
-            {"Elec.arff",   "Elec",   45_312},
-            {"KDDCup.arff", "KDDCup", 494_021},
-            {"PAKDD.arff",  "PAKDD",  50_000},
-            {"ForestCoverType.arff",                 "Covertype",  581_012},
-            {"INSECTS-abrupt_imbalanced.arff",       "Insects",    355_275},
-            {"creditcard.arff",                      "CreditCard", 284_807},
-    };
-
-    // Percentage-based delays for fair cross-dataset comparison.
-    // 0.0 is the prequential baseline (no-delay reference); re-eval runner skips it
-    // because there is no refinement data at δ=0, but it is meaningful here.
-    static final double[] DELAY_PERCENTAGES = {0.0, 0.001, 0.005, 0.01};
-
-    // ── Learner registry ──────────────────────────────────────────────────────
+    // ── Learner factory ───────────────────────────────────────────────────────
 
     @FunctionalInterface
     interface LearnerFactory {
         Classifier create(boolean delayed);
     }
 
-    static final Object[][] LEARNERS = {
-//            {"ARF",          (LearnerFactory) (d) -> makeARF()          },
-//            {"OOB",          (LearnerFactory) (d) -> makeOOB()          },
-//            {"UOB",          (LearnerFactory) (d) -> makeUOB()          },
-            {"CSMOTE",       (LearnerFactory) (d) -> makeCSmote()       },
-//            {"RB",           (LearnerFactory) (d) -> makeRB()           },
-//            {"VFCSMOTE_ARF", (LearnerFactory) (d) -> makeVFCSMOTE_ARF() },
-//            {"HAT",          (LearnerFactory) (d) -> makeHAT()          },
-//            {"SWT",          (LearnerFactory)  RunnerRealV3WithReplayTracking::makeSWT},
-//            {"OzaBag",       (LearnerFactory) (d) -> makeOzaBag()       },
-//            {"KNN",          (LearnerFactory) (d) -> makeKNN()          },
-//            {"NV",           (LearnerFactory) (d) -> makeNV()           },
-//            {"VFCSMOTE_HAT", (LearnerFactory) (d) -> makeVFCSMOTE_HAT() },
-//            {"VFCSMOTE_NV",  (LearnerFactory) (d) -> makeVFCSMOTE_NV()  },
-//            {"VFCSMOTE_KNN", (LearnerFactory) (d) -> makeVFCSMOTE_KNN() },
-//            {"VFCSMOTE_SWT", (LearnerFactory)  RunnerRealV3WithReplayTracking::makeVFCSMOTE_SWT},
-    };
+    /** Full learner registry; the -l option selects an ordered subset of these keys. */
+    static LinkedHashMap<String, LearnerFactory> buildRegistry() {
+        LinkedHashMap<String, LearnerFactory> m = new LinkedHashMap<>();
+        m.put("ARF",          (d) -> makeARF());
+        m.put("HAT",          (d) -> makeHAT());
+        m.put("KNN",          (d) -> makeKNN());
+        m.put("NV",           (d) -> makeNV());
+        m.put("SWT",          RunnerRealDelay::makeSWT);
+        m.put("OzaBag",       (d) -> makeOzaBag());
+        m.put("CSMOTE",       (d) -> makeCSmote());
+        m.put("RB",           (d) -> makeRB());
+        m.put("OOB",          (d) -> makeOOB());
+        m.put("UOB",          (d) -> makeUOB());
+        m.put("VFCSMOTE_ARF", (d) -> makeVFCSMOTE_ARF());
+        m.put("VFCSMOTE_HAT", (d) -> makeVFCSMOTE_HAT());
+        m.put("VFCSMOTE_KNN", (d) -> makeVFCSMOTE_KNN());
+        m.put("VFCSMOTE_NV",  (d) -> makeVFCSMOTE_NV());
+        m.put("VFCSMOTE_SWT", RunnerRealDelay::makeVFCSMOTE_SWT);
+        return m;
+    }
 
     // ── Factories ─────────────────────────────────────────────────────────────
 
@@ -181,45 +187,52 @@ public class RunnerRealV3WithReplayTracking {
         return makeVFCSMOTE(swt);
     }
 
-    // ── ECHO factories (DISABLED) ─────────────────────────────────────────────
-    // ECHO experiments are not part of this runner's scope. Re-enable by
-    // uncommenting both this block and the matching entries in LEARNERS,
-    // AND restoring the `echo` initialisation in the worker lambda below.
-    //
-    // static ECHOOperator makeECHO() {
-    //     ReplayStrategy strategy = new RAWStrategy(EvictionPolicy.LOWEST_HARDNESS, 200);
-    //     HardnessFunction hardness = new LossHardness();
-    //     return new ECHOOperator(
-    //             strategy, hardness,
-    //             ECHO_CAPACITY, ECHO_WARMUP, ECHO_TAU, ECHO_EMA_BETA,
-    //             ECHO_TRACE_LAMBDA, ECHO_DRIFT_THRESH, ECHO_DRIFT_COOLDOWN,
-    //             ECHO_ETA, ECHO_ETA_BOOST, ECHO_KAPPA, ECHO_K_MIN, ECHO_K_MAX,
-    //             ECHO_C_BUDGET, ECHO_RATE_EMA_BETA, ECHO_RATE_THRESHOLD
-    //     );
-    // }
-    //
-    // static Classifier makeECHO_ARF() { return new AdaptiveRandomForest(); }
-    // static Classifier makeECHO_HAT() { return new HoeffdingAdaptiveTree(); }
-    // static Classifier makeECHO_KNN() { return new kNN(); }
-    // static Classifier makeECHO_NV()  { return new NaiveBayes(); }
-    // static Classifier makeECHO_SWT() {
-    //     TemporallyAugmentedClassifier swt = new TemporallyAugmentedClassifier();
-    //     swt.baseLearnerOption.setCurrentObject(new AdaptiveRandomForest());
-    //     swt.labelDelayOption.set();
-    //     return swt;
-    // }
+    // ── Option parsing helpers ──────────────────────────────────────────────────
+
+    static List<String> splitList(String s) {
+        List<String> out = new ArrayList<>();
+        if (s == null) return out;
+        for (String p : s.split(";")) {
+            String t = p.trim();
+            if (!t.isEmpty()) out.add(t);
+        }
+        return out;
+    }
+
+    static double[] parseDoubles(String s) {
+        List<String> parts = splitList(s);
+        double[] d = new double[parts.size()];
+        for (int i = 0; i < parts.size(); i++) d[i] = Double.parseDouble(parts.get(i));
+        return d;
+    }
+
+    static String withTrailingSlash(String p) {
+        if (p == null || p.isEmpty()) return p;
+        return (p.endsWith("/") || p.endsWith("\\")) ? p : p + "/";
+    }
+
+    static class DatasetSpec {
+        final String file;
+        final String display;
+        DatasetSpec(String file, String display) { this.file = file; this.display = display; }
+    }
+
+    static List<DatasetSpec> parseDatasets(String s) {
+        List<DatasetSpec> out = new ArrayList<>();
+        for (String e : splitList(s)) {
+            int c = e.indexOf(':');
+            if (c < 0) {
+                String disp = e.endsWith(".arff") ? e.substring(0, e.length() - 5) : e;
+                out.add(new DatasetSpec(e, disp));
+            } else {
+                out.add(new DatasetSpec(e.substring(0, c).trim(), e.substring(c + 1).trim()));
+            }
+        }
+        return out;
+    }
 
     // ── Checkpoint management ─────────────────────────────────────────────────
 
-    /**
-     * Checkpoint state.
-     *
-     * Runs complete OUT OF ORDER under the thread pool, so progress cannot be
-     * summarised by a single "last completed" index. The completed set is the
-     * full history of run indices that have finished cleanly. main() skips any
-     * index already in the set and re-submits the rest, assuming DATASETS /
-     * LEARNERS / DELAY_PERCENTAGES are unchanged between sessions.
-     */
     static class Checkpoint {
         final java.util.Set<Integer> completedRuns;
         final boolean success;
@@ -260,10 +273,7 @@ public class RunnerRealV3WithReplayTracking {
         }
     }
 
-    /**
-     * Record that ONE run finished. Appends only that run's line.
-     * Never writes SUCCESS — that is main()'s job, after the pool drains.
-     */
+    /** Record that ONE run finished. Appends only that run's line. */
     static void logCheckpoint(int runNumber) throws IOException {
         synchronized (CHECKPOINT_LOCK) {
             try (PrintWriter pw = new PrintWriter(new FileWriter(CHECKPOINT_FILE, true))) {
@@ -273,7 +283,7 @@ public class RunnerRealV3WithReplayTracking {
         }
     }
 
-    /** Append the SUCCESS marker. Called once, by main(), after all runs finish. */
+    /** Append the SUCCESS marker. Called once, after all runs finish. */
     static void logSuccess(int totalRuns) throws IOException {
         synchronized (CHECKPOINT_LOCK) {
             try (PrintWriter pw = new PrintWriter(new FileWriter(CHECKPOINT_FILE, true))) {
@@ -283,14 +293,50 @@ public class RunnerRealV3WithReplayTracking {
         }
     }
 
-    // ── Main ──────────────────────────────────────────────────────────────────
+    // ── Convenience entry point for direct (IDE / -cp) execution ────────────────
 
     public static void main(String[] args) throws Exception {
+        RunnerRealDelay task = new RunnerRealDelay();
+        if (args.length > 0) {
+            task.getOptions().setViaCLIString(String.join(" ", args));
+        }
+        task.prepareForUse();
+        System.out.println(task.doMainTask(new NullMonitor(), null));
+    }
+
+    // ── Task body ───────────────────────────────────────────────────────────────
+
+    @Override
+    public Object doMainTask(TaskMonitor monitor, ObjectRepository repository) {
+        try {
+            return runSweep(monitor);
+        } catch (Exception e) {
+            throw new RuntimeException("RunnerRealDelay failed: " + e.getMessage(), e);
+        }
+    }
+
+    String runSweep(TaskMonitor monitor) throws Exception {
+
+        DATA_ROOT       = withTrailingSlash(dataRootOption.getValue());
+        OUTPUT_ROOT     = withTrailingSlash(outputDirOption.getValue());
+        CHECKPOINT_FILE = OUTPUT_ROOT + "checkpoint.log";
+        int nThreads    = threadsOption.getValue();
+
+        List<DatasetSpec> specs       = parseDatasets(datasetsOption.getValue());
+        List<String>      learnerNames = splitList(learnersOption.getValue());
+        double[]          deltaPcts    = parseDoubles(deltaPercentsOption.getValue());
+
+        LinkedHashMap<String, LearnerFactory> registry = buildRegistry();
+        for (String name : learnerNames) {
+            if (!registry.containsKey(name)) {
+                throw new IllegalArgumentException(
+                        "Unknown learner key '" + name + "'. Known keys: " + registry.keySet());
+            }
+        }
 
         new File(OUTPUT_ROOT).mkdirs();
 
-        int totalRuns = DATASETS.length * LEARNERS.length * DELAY_PERCENTAGES.length;
-        // 3 × 15 × 4 = 180
+        int totalRuns = specs.size() * learnerNames.size() * deltaPcts.length;
 
         Checkpoint cp = readCheckpoint();
 
@@ -301,85 +347,75 @@ public class RunnerRealV3WithReplayTracking {
             String response = reader.readLine().trim().toLowerCase();
             if (!response.equals("y")) {
                 System.out.println("Exiting. Delete checkpoint.log to force restart.");
-                return;
+                return "Skipped: previous run already complete (" + OUTPUT_ROOT + ").";
             }
             new File(CHECKPOINT_FILE).delete();
             cp = new Checkpoint(new java.util.HashSet<>(), false);
         }
 
         final java.util.Set<Integer> alreadyDone = cp.completedRuns;
-        System.out.printf("=== RunnerRealV3WithReplayTracking ===%n");
+        monitor.setCurrentActivity("RunnerRealDelay: " + totalRuns + " runs", -1.0);
+        System.out.printf("=== RunnerRealDelay ===%n");
         System.out.printf("  Total runs : %d%n", totalRuns);
         System.out.printf("  Already completed: %d%n", alreadyDone.size());
         System.out.printf("  Remaining  : %d%n", totalRuns - alreadyDone.size());
-        System.out.printf("  Threads    : %d%n", N_THREADS);
+        System.out.printf("  Threads    : %d%n", nThreads);
+        System.out.printf("  Learners   : %s%n", learnerNames);
         System.out.printf("  Output     : %s%n%n", OUTPUT_ROOT);
 
-        // Show absolute Δ values per dataset (using the same rounding as the runs)
-        System.out.println("  Delay percentages and absolute values:");
-        System.out.printf("  %-10s %8s", "Dataset", "Size");
-        for (double pct : DELAY_PERCENTAGES)
+        // Pre-load all streams (size read from the file, not hardcoded)
+        System.out.println("Pre-loading streams...");
+        List<PreloadedStream> preloaded = new ArrayList<>();
+        List<Integer>         sizes     = new ArrayList<>();
+        for (DatasetSpec sp : specs) {
+            PreloadedStream ps = loadStream(DATA_ROOT + sp.file);
+            preloaded.add(ps);
+            sizes.add(ps.instances.size());
+            System.out.printf("  %-12s (%s): %d instances%n",
+                    sp.display, sp.file, ps.instances.size());
+        }
+
+        // Show absolute Δ values per dataset
+        System.out.println();
+        System.out.printf("  %-12s %8s", "Dataset", "Size");
+        for (double pct : deltaPcts)
             System.out.printf(" %10s", String.format("%.1f%%", pct * 100));
         System.out.println();
-        for (Object[] ds : DATASETS) {
-            int size = (int) ds[2];
-            System.out.printf("  %-10s %8d", ds[1], size);
-            for (double pct : DELAY_PERCENTAGES) {
-                int delta = (int) Math.round(pct * size);
-                System.out.printf(" %10d", delta);
-            }
+        for (int s = 0; s < specs.size(); s++) {
+            System.out.printf("  %-12s %8d", specs.get(s).display, sizes.get(s));
+            for (double pct : deltaPcts)
+                System.out.printf(" %10d", (int) Math.round(pct * sizes.get(s)));
             System.out.println();
         }
         System.out.println();
 
-        // Tracks whether every submitted run finished without throwing.
-        final java.util.concurrent.atomic.AtomicBoolean allRunsOk =
-                new java.util.concurrent.atomic.AtomicBoolean(true);
-
         AtomicInteger completed = new AtomicInteger(alreadyDone.size());
         long wallStart = System.currentTimeMillis();
 
-        ExecutorService pool = Executors.newFixedThreadPool(N_THREADS);
+        ExecutorService pool = Executors.newFixedThreadPool(nThreads);
         List<Future<?>> futures = new ArrayList<>();
 
-        // Build run list
+        // Build run list (delta computed from the loaded stream size)
         List<RunConfig> runs = new ArrayList<>();
-        for (Object[] dataset : DATASETS) {
-            final String filename    = (String) dataset[0];
-            final String datasetName = (String) dataset[1];
-            final int    streamSize  = (int)    dataset[2];
-            final String filePath    = DATA_ROOT + filename;
+        for (int s = 0; s < specs.size(); s++) {
+            final DatasetSpec     sp   = specs.get(s);
+            final PreloadedStream ps   = preloaded.get(s);
+            final int             size = sizes.get(s);
 
-            for (Object[] learnerDef : LEARNERS) {
-                final String         learnerName = (String)        learnerDef[0];
-                final LearnerFactory factory     = (LearnerFactory) learnerDef[1];
+            for (String learnerName : learnerNames) {
+                final LearnerFactory factory = registry.get(learnerName);
 
-                for (double delayPct : DELAY_PERCENTAGES) {
-                    int delta = (int) Math.round(delayPct * streamSize);
+                for (double delayPct : deltaPcts) {
+                    int delta = (int) Math.round(delayPct * size);
                     runs.add(new RunConfig(
-                            filePath, datasetName, streamSize,
-                            learnerName, factory, delta, delayPct
-                    ));
+                            sp.display, ps, size, learnerName, factory, delta, delayPct));
                 }
             }
         }
 
-        // Pre-load all streams
-        System.out.println("Pre-loading streams...");
-//        PreloadedStream elec   = loadStream(DATA_ROOT + "Elec.arff");
-//        PreloadedStream kdd    = loadStream(DATA_ROOT + "KDDCup.arff");
-//        PreloadedStream pakdd  = loadStream(DATA_ROOT + "PAKDD.arff");
-//        System.out.printf("  Elec:   %d instances%n", elec.instances.size());
-//        System.out.printf("  KDDCup: %d instances%n", kdd.instances.size());
-//        System.out.printf("  PAKDD:  %d instances%n%n", pakdd.instances.size());
-
-
-        PreloadedStream coverTtype   = loadStream(DATA_ROOT + "ForestCoverType.arff");
-        PreloadedStream insects    = loadStream(DATA_ROOT + "INSECTS-abrupt_imbalanced.arff");
-        PreloadedStream creditCard  = loadStream(DATA_ROOT + "creditcard.arff");
-        System.out.printf("  CoverType:   %d instances%n", coverTtype.instances.size());
-        System.out.printf("  insects: %d instances%n", insects.instances.size());
-        System.out.printf("  creditcard:  %d instances%n%n", creditCard.instances.size());
+        // Tracks whether every submitted run finished without throwing.
+        final java.util.concurrent.atomic.AtomicBoolean allRunsOk =
+                new java.util.concurrent.atomic.AtomicBoolean(true);
 
         // Execute runs — skip any already recorded complete in the checkpoint.
         for (int i = 0; i < runs.size(); i++) {
@@ -389,18 +425,8 @@ public class RunnerRealV3WithReplayTracking {
             final int runIndex = i;
             final RunConfig rc = runs.get(i);
 
-            // Select pre-loaded stream
-            final PreloadedStream ps;
-//            if (rc.datasetName.equals("Elec"))        ps = elec;
-//            else if (rc.datasetName.equals("KDDCup")) ps = kdd;
-//            else if (rc.datasetName.equals("KDDCup")) ps = pakdd;
-            if (rc.datasetName.equals("Covertype")) ps =coverTtype;
-            else if (rc.datasetName.equals("Insects")) ps =insects;
-            else ps = creditCard;
-
             futures.add(pool.submit(() -> {
-                // File naming matches the re-eval runner: dot replaced with 'p'
-                // and locale-independent. Example: Elec__VFCSMOTE_ARF__delta0p5pct.csv
+                // File naming: dot replaced with 'p', locale-independent.
                 String deltaTag = ("delta" + (rc.delayPct * 100.0) + "pct").replace(".", "p");
 
                 String outFile = OUTPUT_ROOT
@@ -424,13 +450,10 @@ public class RunnerRealV3WithReplayTracking {
 
                 try {
                     Classifier learner = rc.factory.create(rc.delta > 0);
-                    // ECHO disabled in this runner — always null.
 
-
-                    int replayCount = runExperiment(ps, rc.datasetName, rc.streamSize,
+                    int replayCount = runExperiment(rc.ps, rc.datasetName, rc.streamSize,
                             rc.learnerName, learner, rc.delta, outFile);
 
-                    // Log replay stats
                     logReplayStats(replayFile, rc.learnerName, rc.delayPct, replayCount);
 
                     // Logged ONLY after both files are written — run genuinely finished.
@@ -472,34 +495,41 @@ public class RunnerRealV3WithReplayTracking {
 
         long elapsed = (System.currentTimeMillis() - wallStart) / 1000;
 
+        String summary;
         if (allRunsOk.get() && everyRunDone) {
             logSuccess(totalRuns);
-            System.out.printf("%n=== SUCCESS: all %d runs complete in %ds. Results: %s ===%n",
+            summary = String.format("SUCCESS: all %d runs complete in %ds. Results: %s",
                     totalRuns, elapsed, OUTPUT_ROOT);
         } else {
             int missing = totalRuns - finalCp.completedRuns.size();
-            System.out.printf("%n=== INCOMPLETE: %d/%d runs done (%d missing/failed) "
-                            + "in %ds. Re-run to resume. Results: %s ===%n",
-                    finalCp.completedRuns.size(), totalRuns, missing,
-                    elapsed, OUTPUT_ROOT);
+            summary = String.format("INCOMPLETE: %d/%d runs done (%d missing/failed) in %ds. "
+                            + "Re-run to resume. Results: %s",
+                    finalCp.completedRuns.size(), totalRuns, missing, elapsed, OUTPUT_ROOT);
         }
+        System.out.printf("%n=== %s ===%n", summary);
+        return summary;
+    }
+
+    @Override
+    public Class<?> getTaskResultType() {
+        return String.class;
     }
 
     // ── Run configuration ─────────────────────────────────────────────────────
 
     static class RunConfig {
-        final String filePath;
         final String datasetName;
+        final PreloadedStream ps;
         final int streamSize;
         final String learnerName;
         final LearnerFactory factory;
         final int delta;
         final double delayPct;
 
-        RunConfig(String filePath, String datasetName, int streamSize,
+        RunConfig(String datasetName, PreloadedStream ps, int streamSize,
                   String learnerName, LearnerFactory factory, int delta, double delayPct) {
-            this.filePath = filePath;
             this.datasetName = datasetName;
+            this.ps = ps;
             this.streamSize = streamSize;
             this.learnerName = learnerName;
             this.factory = factory;
@@ -547,12 +577,9 @@ public class RunnerRealV3WithReplayTracking {
         learner.setModelContext(taskHeader);
         learner.prepareForUse();
 
-
-
         Queue<PendingEntry> pending      = new LinkedList<>();
         boolean             headerWritten = false;
         long                t             = 0;
-        int                 echoReplayCount = 0;
 
         PrintStream out =
                 new PrintStream(new FileOutputStream(outputPath, false));
@@ -560,11 +587,7 @@ public class RunnerRealV3WithReplayTracking {
         // ── Main stream loop ──────────────────────────────────────────────────
         for (int i = 0; i < ps.instances.size(); i++) {
 
-            // Progress indicator every 10k instances
             if (i % 1000 == 0 && i > 0) {
-//                System.out.printf("  [Progress] %d/%d (%.1f%%) | t=%d | pending=%d%n",
-//                        i, ps.instances.size(), (i * 100.0) / ps.instances.size(), t, pending.size());
-
                 System.out.printf("\r  Learner %s progress: %d/%d (%.1f%%) | Pending: %d\n",
                         learner.getClass().getSimpleName(),
                         i, ps.instances.size(),
@@ -582,9 +605,7 @@ public class RunnerRealV3WithReplayTracking {
             int      predClass = argmax(votes);
 
             pending.add(new PendingEntry(
-                    example, votes, predClass, t, t + delta));
-
-
+                    example, predClass, t, t + delta));
 
             // Release all labels due at or before this timestep
             while (!pending.isEmpty() && pending.peek().releaseAt <= t) {
@@ -599,12 +620,8 @@ public class RunnerRealV3WithReplayTracking {
                 out.printf("%d,%d,%d,%d%n",
                         due.tArrival, t, trueClass, due.predClass);
 
-
-
                 // Train on real
                 learner.trainOnInstance(due.example);
-
-
             }
         }
 
@@ -621,25 +638,18 @@ public class RunnerRealV3WithReplayTracking {
             out.printf("%d,%d,%d,%d%n",
                     due.tArrival, t, trueClass, due.predClass);
 
-
             learner.trainOnInstance(due.example);
-
-
         }
 
         out.close();
 
-        // Extract replay count from learner
-        int totalReplayed = extractReplayCount(learner, learnerName, echoReplayCount);
-        return totalReplayed;
+        return extractReplayCount(learner);
     }
 
     // ── Extract replay count ──────────────────────────────────────────────────
 
-    static int extractReplayCount(Classifier learner, String learnerName, int echoCount) {
-        if (learnerName.startsWith("ECHO")) {
-            return echoCount;
-        } else if (learner instanceof VFCSMOTE) {
+    static int extractReplayCount(Classifier learner) {
+        if (learner instanceof VFCSMOTE) {
             return ((VFCSMOTE) learner).getCumulativeSyntheticsGenerated();
         } else if (learner instanceof CSMOTE) {
             return ((CSMOTE) learner).getCumulativeSyntheticsGenerated();
@@ -674,44 +684,17 @@ public class RunnerRealV3WithReplayTracking {
         return best;
     }
 
-    static double[] extractFeatures(Instance instance) {
-        int classIndex = instance.classIndex();
-        int numAttr    = instance.numAttributes();
-        double[] features = new double[numAttr - 1];
-        int j = 0;
-        for (int i = 0; i < numAttr; i++) {
-            if (i != classIndex) features[j++] = instance.value(i);
-        }
-        return features;
-    }
-
-    static InstanceExample createReplayInstance(double[] features,
-                                                int classLabel,
-                                                Instances dataset) {
-        int classIndex = dataset.classIndex();
-        double[] vals  = new double[dataset.numAttributes()];
-        int j = 0;
-        for (int i = 0; i < dataset.numAttributes(); i++) {
-            vals[i] = (i == classIndex) ? classLabel : features[j++];
-        }
-        Instance inst = new DenseInstance(1.0, vals);
-        inst.setDataset(dataset);
-        return new InstanceExample(inst);
-    }
-
     // ── Pending entry ─────────────────────────────────────────────────────────
 
     static class PendingEntry {
         final InstanceExample example;
-        final double[]        votes;
         final int             predClass;
         final long            tArrival;
         final long            releaseAt;
 
-        PendingEntry(InstanceExample e, double[] votes, int predClass,
+        PendingEntry(InstanceExample e, int predClass,
                      long tArrival, long releaseAt) {
             this.example   = e;
-            this.votes     = votes;
             this.predClass = predClass;
             this.tArrival  = tArrival;
             this.releaseAt = releaseAt;

@@ -2,7 +2,6 @@ package moa.tasks;
 
 import moa.classifiers.Classifier;
 import moa.classifiers.bayes.NaiveBayes;
-import moa.classifiers.core.statisticaltests.KNN;
 import moa.classifiers.lazy.kNN;
 import moa.classifiers.meta.AdaptiveRandomForest;
 import moa.classifiers.meta.OzaBag;
@@ -14,7 +13,11 @@ import moa.classifiers.meta.imbalanced.onlinebagging.UOB;
 import moa.classifiers.meta.imbalanced.VFCSMOTE;
 import moa.classifiers.trees.HoeffdingAdaptiveTree;
 import moa.core.InstanceExample;
+import moa.core.ObjectRepository;
 import moa.streams.ArffFileStream;
+import com.github.javacliparser.FileOption;
+import com.github.javacliparser.IntOption;
+import com.github.javacliparser.StringOption;
 import com.yahoo.labs.samoa.instances.Instance;
 import com.yahoo.labs.samoa.instances.Instances;
 import com.yahoo.labs.samoa.instances.InstancesHeader;
@@ -23,6 +26,7 @@ import java.io.*;
 import java.nio.file.Files;
 import java.nio.file.Paths;
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.LinkedList;
 import java.util.List;
 import java.util.Queue;
@@ -30,90 +34,109 @@ import java.util.concurrent.*;
 import java.util.concurrent.atomic.AtomicInteger;
 
 /**
- * RunnerValidationV3
+ * RunnerSyntheticDelay
  *
- * Extends V2 with replay/synthetic tracking for computational overhead analysis.
+ * Parameterised MOA task: synthetic delay sweep over SEA streams × learners × rho,
+ * with replay/synthetic tracking for computational-overhead analysis (RQ1 + RQ3).
  *
- * Scope:
- *   3 drift folders × 16 streams × 10 learners × 4 rho = 1,920 runs
+ * Invoke via the shaded jar, e.g.:
+ *   java -jar target/echo-1.0.0.jar "RunnerSyntheticDelay
+ *        -d <dataRoot> -o <outputDir> -l ARF;VFCSMOTE_ARF -r 0.0;1.0"
+ * or run the class directly (java -cp ... moa.tasks.RunnerSyntheticDelay) to use the
+ * defaults below, which reproduce the paper's canonical synthetic matrix.
+ *
+ * List-valued options are SEMICOLON-separated, because SEA/SINE ARFF filenames embed
+ * a comma in the imbalance ratio (e.g. "sea_1,9.arff").
  *
  * Output:
  *   Performance: {driftFolder}__{stream}__{learner}__rho{X}p{Y}.csv
- *   Replay stats: {driftFolder}__{stream}__replayStats.csv (one per stream, shared by all learners)
- *
- * Replay stats format:
- *   learner,rho,n_replayed
- *   Multiple rows appended with synchronized write lock to prevent overwrites.
+ *                (one row per label-release event: t_arrival,t_release,true_class,pred_class)
+ *   Replay stats: {driftFolder}__{stream}__replayStats.csv (one per stream, shared by learners)
+ *                 columns: learner,rho,n_replayed
  *
  * Tracks cumulative synthetic/replayed instances:
- *   - VFC-SMOTE: getCumulativeSyntheticsGenerated()
- *   - CSMOTE: getCumulativeSyntheticsGenerated()
- *   - RebalanceStream: getCumulativeSyntheticsGenerated()
- *   - OOB/UOB: getCumulativeResampledInstances()
- *   - ARF: 0 (no oversampling)
- *
- * ECHO handled separately (not in this runner).
+ *   - VFC-SMOTE / CSMOTE / RebalanceStream: getCumulativeSyntheticsGenerated()
+ *   - OOB / UOB: getCumulativeResampledInstances()
+ *   - ARF / bare learners: 0 (no oversampling)
  */
-public class RunnerValidationV3 {
+public class RunnerSyntheticDelay extends ClassificationMainTask {
 
-    // ── Paths ─────────────────────────────────────────────────────────────────
+    private static final long serialVersionUID = 1L;
 
-    static final String DATA_ROOT   =
-            "C:/Work/BUiD/VFC-SMOTE/data/dataverse_files/Artificial Datasets/";
-    static final String OUTPUT_ROOT =
-            "C:/Work/BUiD/VFC-SMOTE/results_validation_v3_bare/";
+    @Override
+    public String getPurposeString() {
+        return "Synthetic delay sweep (SEA streams x learners x rho) with replay/synthetic "
+             + "tracking. Logs per-release predictions (RQ1) and replay overhead (RQ3).";
+    }
 
-    static final String CHECKPOINT_FILE = OUTPUT_ROOT + "checkpoint.log";
+    // ── Options ────────────────────────────────────────────────────────────────
+
+    public FileOption dataRootOption = new FileOption(
+            "dataRoot", 'd',
+            "Root directory containing the drift-type subfolders of ARFF streams.",
+            "C:/Work/BUiD/VFC-SMOTE/data/dataverse_files/Artificial Datasets/", null, true);
+
+    public FileOption outputDirOption = new FileOption(
+            "outputDir", 'o',
+            "Directory for per-cell CSV outputs and checkpoint.log.",
+            "C:/Work/BUiD/VFC-SMOTE/results_validation_v3_bare/", null, true);
+
+    public StringOption driftFoldersOption = new StringOption(
+            "driftFolders", 'f',
+            "Semicolon-separated drift-type subfolders under dataRoot.",
+            "P.y_x. cd");
+
+    public StringOption streamsOption = new StringOption(
+            "streams", 's',
+            "Semicolon-separated ARFF filenames. Gradual drift is inferred from a 'G' on "
+            + "the stream family (seaG_*, sineG_*); anything else is treated as sudden drift.",
+            "sea_1,9.arff;sea_2,8.arff;sea_3,7.arff;"
+            + "seaG_1,9.arff;seaG_2,8.arff;seaG_3,7.arff");
+
+    public StringOption learnersOption = new StringOption(
+            "learners", 'l',
+            "Semicolon-separated learner keys to sweep. Known keys: ARF, HAT, KNN, NV, SWT, "
+            + "OzaBag, CSMOTE, RB, OOB, UOB, VFCSMOTE_ARF, VFCSMOTE_HAT, VFCSMOTE_KNN, "
+            + "VFCSMOTE_NV, VFCSMOTE_SWT.",
+            "ARF;HAT;KNN;NV;SWT;OzaBag;CSMOTE;RB;OOB;UOB;"
+            + "VFCSMOTE_ARF;VFCSMOTE_HAT;VFCSMOTE_KNN;VFCSMOTE_NV;VFCSMOTE_SWT");
+
+    public StringOption rhosOption = new StringOption(
+            "rhos", 'r',
+            "Semicolon-separated delay ratios rho = delta/W. rho=0 is the synchronous baseline.",
+            "0.0;0.25;1.0;2.0");
+
+    public IntOption threadsOption = new IntOption(
+            "threads", 't',
+            "Number of worker threads for the parallel sweep.",
+            Runtime.getRuntime().availableProcessors(), 1, Integer.MAX_VALUE);
+
+    public IntOption instanceLimitOption = new IntOption(
+            "instanceLimit", 'i',
+            "Maximum instances read per stream.",
+            100_000, 1, Integer.MAX_VALUE);
+
+    public IntOption driftWidthOption = new IntOption(
+            "driftWidth", 'w',
+            "Drift window width W in steps (delta = round(rho * W)).",
+            10_000, 1, Integer.MAX_VALUE);
+
+    // ── Runtime configuration (set from options at task start) ──────────────────
+
+    static String DATA_ROOT;
+    static String OUTPUT_ROOT;
+    static String CHECKPOINT_FILE;
+    static int    INSTANCE_LIMIT = 100_000;
+    static int    DRIFT_WIDTH_W  = 10_000;
+
+    // VFC-SMOTE paper parameters (Section 4) — fixed
+    static final int    MIN_SIZE_ALLOWED = 100;
+    static final double PERC_CORR_CLASS  = 1.0;
 
     // ── Synchronization locks ─────────────────────────────────────────────────
 
     static final Object CHECKPOINT_LOCK = new Object();
     static final Object REPLAY_STATS_LOCK = new Object();
-
-    // ── Experiment parameters ─────────────────────────────────────────────────
-
-    static final int    INSTANCE_LIMIT   = 100_000;
-    static final int    DRIFT_SUDDEN     = 50_000;
-    static final int    DRIFT_GRAD_START = 45_000;
-    static final int    DRIFT_GRAD_END   = 55_000;
-    static final int    DRIFT_WIDTH_W    = 10_000;
-
-    // VFC-SMOTE paper parameters (Section 4)
-    static final int    MIN_SIZE_ALLOWED = 100;
-    static final double PERC_CORR_CLASS  = 1.0;
-
-    // ── Parallelism ───────────────────────────────────────────────────────────
-
-    static final int N_THREADS = Runtime.getRuntime().availableProcessors();
-
-    // ── Dataset matrix ────────────────────────────────────────────────────────
-
-    static final String[] DRIFT_FOLDERS = {
-//            "P.y. cd",
-//            "P.x_y. cd",
-            "P.y_x. cd",
-    };
-
-    static final Object[][] STREAMS = {
-            {"sea_1,9.arff",   true},
-            {"sea_2,8.arff",   true},
-            {"sea_3,7.arff",   true},
-//            {"sea_4,6.arff",   true},
-            {"seaG_1,9.arff",  false},
-            {"seaG_2,8.arff",  false},
-            {"seaG_3,7.arff",  false},
-//            {"seaG_4,6.arff",  false},
-//            {"sine_1,9.arff",  true},
-//            {"sine_2,8.arff",  true},
-//            {"sine_3,7.arff",  true},
-//            {"sine_4,6.arff",  true},
-//            {"sineG_1,9.arff", false},
-//            {"sineG_2,8.arff", false},
-//            {"sineG_3,7.arff", false},
-//            {"sineG_4,6.arff", false},
-    };
-
-    static final double[] RHO_VALUES = {0.0, 0.25, 1.0, 2.0};
 
     // ── Learner factory ───────────────────────────────────────────────────────
 
@@ -122,25 +145,26 @@ public class RunnerValidationV3 {
         Classifier create(boolean delayed);
     }
 
-    // ── Learner registry — identical to V2, no ECHO ───────────────────────────
-
-    static final Object[][] LEARNERS = {
-//            {"ARF",          (LearnerFactory) (d) -> makeARF()          },
-//            {"OOB",          (LearnerFactory) (d) -> makeOOB()          },
-//            {"UOB",          (LearnerFactory) (d) -> makeUOB()          },
-            {"HAT",          (LearnerFactory) (d) -> makeHAT()          },
-            {"SWT",          (LearnerFactory)  RunnerValidationV3::makeSWT},
-            {"OzaBag",       (LearnerFactory) (d) -> makeOzaBag()       },
-            {"KNN",       (LearnerFactory) (d) -> makeKNN()       },
-            {"NV",       (LearnerFactory) (d) -> makeNV()       },
-//            {"CSMOTE",       (LearnerFactory) (d) -> makeCSmote()       },
-//            {"RB",           (LearnerFactory) (d) -> makeRB()           },
-//            {"VFCSMOTE_ARF", (LearnerFactory) (d) -> makeVFCSMOTE_ARF() },
-//            {"VFCSMOTE_HAT", (LearnerFactory) (d) -> makeVFCSMOTE_HAT() },
-//            {"VFCSMOTE_NV",  (LearnerFactory) (d) -> makeVFCSMOTE_NV()  },
-//            {"VFCSMOTE_KNN", (LearnerFactory) (d) -> makeVFCSMOTE_KNN() },
-//            {"VFCSMOTE_SWT", (LearnerFactory)       RunnerValidationV3::makeVFCSMOTE_SWT}
-    };
+    /** Full learner registry; the -l option selects an ordered subset of these keys. */
+    static LinkedHashMap<String, LearnerFactory> buildRegistry() {
+        LinkedHashMap<String, LearnerFactory> m = new LinkedHashMap<>();
+        m.put("ARF",          (d) -> makeARF());
+        m.put("HAT",          (d) -> makeHAT());
+        m.put("KNN",          (d) -> makeKNN());
+        m.put("NV",           (d) -> makeNV());
+        m.put("SWT",          RunnerSyntheticDelay::makeSWT);
+        m.put("OzaBag",       (d) -> makeOzaBag());
+        m.put("CSMOTE",       (d) -> makeCSmote());
+        m.put("RB",           (d) -> makeRB());
+        m.put("OOB",          (d) -> makeOOB());
+        m.put("UOB",          (d) -> makeUOB());
+        m.put("VFCSMOTE_ARF", (d) -> makeVFCSMOTE_ARF());
+        m.put("VFCSMOTE_HAT", (d) -> makeVFCSMOTE_HAT());
+        m.put("VFCSMOTE_KNN", (d) -> makeVFCSMOTE_KNN());
+        m.put("VFCSMOTE_NV",  (d) -> makeVFCSMOTE_NV());
+        m.put("VFCSMOTE_SWT", RunnerSyntheticDelay::makeVFCSMOTE_SWT);
+        return m;
+    }
 
     // ── Factories ─────────────────────────────────────────────────────────────
 
@@ -180,6 +204,37 @@ public class RunnerValidationV3 {
         swt.baseLearnerOption.setCurrentObject(new AdaptiveRandomForest());
         if (delayed) swt.labelDelayOption.set();
         return makeVFCSMOTE(swt);
+    }
+
+    // ── Option parsing helpers ──────────────────────────────────────────────────
+
+    static List<String> splitList(String s) {
+        List<String> out = new ArrayList<>();
+        if (s == null) return out;
+        for (String p : s.split(";")) {
+            String t = p.trim();
+            if (!t.isEmpty()) out.add(t);
+        }
+        return out;
+    }
+
+    static double[] parseDoubles(String s) {
+        List<String> parts = splitList(s);
+        double[] d = new double[parts.size()];
+        for (int i = 0; i < parts.size(); i++) d[i] = Double.parseDouble(parts.get(i));
+        return d;
+    }
+
+    /** Gradual drift is signalled by a 'G' on the stream family, e.g. seaG_/sineG_. */
+    static boolean isGradual(String filename) {
+        int us = filename.indexOf('_');
+        String family = us > 0 ? filename.substring(0, us) : filename;
+        return family.endsWith("G");
+    }
+
+    static String withTrailingSlash(String p) {
+        if (p == null || p.isEmpty()) return p;
+        return (p.endsWith("/") || p.endsWith("\\")) ? p : p + "/";
     }
 
     // ── Checkpoint ────────────────────────────────────────────────────────────
@@ -232,16 +287,56 @@ public class RunnerValidationV3 {
         }
     }
 
-    // ── Main ──────────────────────────────────────────────────────────────────
+    // ── Convenience entry point for direct (IDE / -cp) execution ────────────────
 
     public static void main(String[] args) throws Exception {
+        RunnerSyntheticDelay task = new RunnerSyntheticDelay();
+        if (args.length > 0) {
+            task.getOptions().setViaCLIString(String.join(" ", args));
+        }
+        task.prepareForUse();
+        System.out.println(task.doMainTask(new NullMonitor(), null));
+    }
+
+    // ── Task body ───────────────────────────────────────────────────────────────
+
+    @Override
+    public Object doMainTask(TaskMonitor monitor, ObjectRepository repository) {
+        try {
+            return runSweep(monitor);
+        } catch (Exception e) {
+            throw new RuntimeException("RunnerSyntheticDelay failed: " + e.getMessage(), e);
+        }
+    }
+
+    String runSweep(TaskMonitor monitor) throws Exception {
+
+        DATA_ROOT       = withTrailingSlash(dataRootOption.getValue());
+        OUTPUT_ROOT     = withTrailingSlash(outputDirOption.getValue());
+        CHECKPOINT_FILE = OUTPUT_ROOT + "checkpoint.log";
+        INSTANCE_LIMIT  = instanceLimitOption.getValue();
+        DRIFT_WIDTH_W   = driftWidthOption.getValue();
+        int nThreads    = threadsOption.getValue();
+
+        List<String> driftFolders = splitList(driftFoldersOption.getValue());
+        List<String> streamFiles  = splitList(streamsOption.getValue());
+        List<String> learnerNames = splitList(learnersOption.getValue());
+        double[]     rhoValues    = parseDoubles(rhosOption.getValue());
+
+        LinkedHashMap<String, LearnerFactory> registry = buildRegistry();
+        for (String name : learnerNames) {
+            if (!registry.containsKey(name)) {
+                throw new IllegalArgumentException(
+                        "Unknown learner key '" + name + "'. Known keys: " + registry.keySet());
+            }
+        }
 
         new File(OUTPUT_ROOT).mkdirs();
 
-        int totalRuns = DRIFT_FOLDERS.length
-                * STREAMS.length
-                * LEARNERS.length
-                * RHO_VALUES.length;   // 3 × 16 × 10 × 4 = 1,920
+        int totalRuns = driftFolders.size()
+                * streamFiles.size()
+                * learnerNames.size()
+                * rhoValues.length;
 
         Checkpoint cp = readCheckpoint();
 
@@ -252,33 +347,34 @@ public class RunnerValidationV3 {
             String response = reader.readLine().trim().toLowerCase();
             if (!response.equals("y")) {
                 System.out.println("Exiting. Delete checkpoint.log to force restart.");
-                return;
+                return "Skipped: previous run already complete (" + OUTPUT_ROOT + ").";
             }
             new File(CHECKPOINT_FILE).delete();
             cp = new Checkpoint(-1, false);
         }
 
         int startFrom = cp.lastCompleted + 1;
-        System.out.printf("=== RunnerValidationV3 (with Replay Tracking) ===%n");
+        monitor.setCurrentActivity("RunnerSyntheticDelay: " + totalRuns + " runs", -1.0);
+        System.out.printf("=== RunnerSyntheticDelay (with Replay Tracking) ===%n");
         System.out.printf("  Total runs : %d%n", totalRuns);
         System.out.printf("  Resuming from run: %d%n", startFrom);
-        System.out.printf("  Threads    : %d%n", N_THREADS);
+        System.out.printf("  Threads    : %d%n", nThreads);
+        System.out.printf("  Learners   : %s%n", learnerNames);
         System.out.printf("  Output     : %s%n%n", OUTPUT_ROOT);
 
         AtomicInteger completed = new AtomicInteger(startFrom);
         long wallStart = System.currentTimeMillis();
 
-        ExecutorService pool = Executors.newFixedThreadPool(N_THREADS);
+        ExecutorService pool = Executors.newFixedThreadPool(nThreads);
         List<Future<?>> futures = new ArrayList<>();
 
         // Build run list and pre-load streams
         List<RunConfig> runs = new ArrayList<>();
         int runIndex = 0;
 
-        for (String driftFolder : DRIFT_FOLDERS) {
-            for (Object[] streamEntry : STREAMS) {
-                final String  filename = (String)  streamEntry[0];
-                final boolean isSudden = (boolean) streamEntry[1];
+        for (String driftFolder : driftFolders) {
+            for (String filename : streamFiles) {
+                final boolean isSudden = !isGradual(filename);
                 final String  filePath = DATA_ROOT + driftFolder + "/" + filename;
 
                 final PreloadedStream ps = loadStream(filePath);
@@ -292,11 +388,10 @@ public class RunnerValidationV3 {
                         + "__replayStats.csv";
                 initReplayStatsFile(replayFile);
 
-                for (Object[] learnerDef : LEARNERS) {
-                    final String         learnerName = (String)        learnerDef[0];
-                    final LearnerFactory factory     = (LearnerFactory) learnerDef[1];
+                for (String learnerName : learnerNames) {
+                    final LearnerFactory factory = registry.get(learnerName);
 
-                    for (double rho : RHO_VALUES) {
+                    for (double rho : rhoValues) {
                         runs.add(new RunConfig(
                                 runIndex++, driftFolder, filename, isSudden,
                                 ps, learnerName, factory, rho, replayFile));
@@ -359,8 +454,15 @@ public class RunnerValidationV3 {
         pool.awaitTermination(Long.MAX_VALUE, TimeUnit.HOURS);
 
         long elapsed = (System.currentTimeMillis() - wallStart) / 1000;
-        System.out.printf("%n=== All %d runs complete in %ds. Results: %s ===%n",
+        String summary = String.format("All %d runs complete in %ds. Results: %s",
                 totalRuns, elapsed, OUTPUT_ROOT);
+        System.out.printf("%n=== %s ===%n", summary);
+        return summary;
+    }
+
+    @Override
+    public Class<?> getTaskResultType() {
+        return String.class;
     }
 
     // ── Run configuration ─────────────────────────────────────────────────────
@@ -403,15 +505,6 @@ public class RunnerValidationV3 {
     }
 
     // ── Log replay stats (synchronized append) ────────────────────────────────
-
-//    static void logReplayStats(String path, String learner, double rho, int count)
-//            throws IOException {
-//        synchronized (REPLAY_STATS_LOCK) {
-//            try (PrintWriter pw = new PrintWriter(new FileWriter(path, true))) {
-//                pw.printf("%s,%.2f,%d%n", learner, rho, count);
-//            }
-//        }
-//    }
 
     static void logReplayStats(String path, String learner, double rho, int count)
             throws IOException {

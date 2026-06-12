@@ -1,5 +1,8 @@
-package moa.tasks;
+package moa.tasks.legacy;
 
+import moa.tasks.VFCSMOTELabelDelayPolicy;
+import moa.tasks.VFCSMOTENoDelayPolicy;
+import moa.tasks.VFCSMOTERhoDelayPolicy;
 import moa.classifiers.Classifier;
 import moa.classifiers.bayes.NaiveBayes;
 import moa.classifiers.lazy.kNN;

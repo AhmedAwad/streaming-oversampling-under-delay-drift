@@ -1,4 +1,4 @@
-package moa.tasks;
+package moa.tasks.legacy;
 
 import moa.classifiers.Classifier;
 import moa.classifiers.bayes.NaiveBayes;
@@ -6,11 +6,10 @@ import moa.classifiers.lazy.kNN;
 import moa.classifiers.meta.AdaptiveRandomForest;
 import moa.classifiers.meta.TemporallyAugmentedClassifier;
 import moa.classifiers.meta.imbalanced.others.CSMOTE;
-import moa.classifiers.meta.imbalanced.VFCSMOTE;
 import moa.classifiers.meta.imbalanced.onlinebagging.OOB;
-import moa.classifiers.meta.imbalanced.onlinebagging.UOB;
 import moa.classifiers.meta.imbalanced.others.RebalanceStream;
-
+import moa.classifiers.meta.imbalanced.onlinebagging.UOB;
+import moa.classifiers.meta.imbalanced.VFCSMOTE;
 import moa.classifiers.trees.HoeffdingAdaptiveTree;
 import moa.core.InstanceExample;
 import moa.streams.ArffFileStream;
@@ -31,9 +30,9 @@ import java.util.concurrent.*;
 import java.util.concurrent.atomic.AtomicInteger;
 
 /**
- * RunnerReal_v3 with Replay Tracking
+ * RunnerReal_v3
  *
- * Real dataset experiments with percentage-based delays and replay/synthetic tracking.
+ * Real dataset experiments with percentage-based delays and synchronized checkpoint logging.
  *
  * Scope:
  *   3 datasets × 15 learners × 4 delay% = 180 runs
@@ -42,25 +41,23 @@ import java.util.concurrent.atomic.AtomicInteger;
  * Delay parameterization:
  *   Δ ∈ {0%, 0.1%, 0.5%, 1.0%} of stream size for fair cross-dataset comparison
  *
- * Replay tracking:
- *   - VFC-SMOTE/CSMOTE: cumulative synthetics generated
- *   - OOB/UOB: cumulative resampled instances
- *   - RebalanceStream: cumulative synthetics generated
- *   - ECHO: cumulative replayed instances
+ * Features:
+ *   - Synchronized checkpoint logging (thread-safe)
+ *   - Resume from last completed run on restart
+ *   - Finest granularity: t_arrival, t_release, true_class, pred_class per event
+ *   - No drift resets (no ground truth drift timing in real data)
  *
- * Output: results_real_v3_replay/
- *   - {dataset}__{learner}__delta{X.X}pct.csv (performance)
- *   - {dataset}__{learner}__delta{X.X}pct__replayStats.csv (overhead)
- * Checkpoint: results_real_v3_replay/checkpoint.log
+ * Output: results_real_v3/
+ * Checkpoint: results_real_v3/checkpoint.log
  */
-public class RunnerReal_v3_with_replay_tracking {
+public class RunnerReal {
 
     // ── Paths ─────────────────────────────────────────────────────────────────
 
     static final String DATA_ROOT   =
-            "F:/Work/BUiD/VFC-SMOTE/data/dataverse_files/Real Datasets/";
+            "C:/Work/BUiD/VFC-SMOTE/data/dataverse_files/Real Datasets/";
     static final String OUTPUT_ROOT =
-            "C:/Work/BUiD/streaming-oversampling-under-delay-drift/results_real_v3_replay/";
+            "C:/Work/BUiD/VFC-SMOTE/results_real_v3/";
     static final String CHECKPOINT_FILE =
             OUTPUT_ROOT + "checkpoint.log";
 
@@ -122,12 +119,12 @@ public class RunnerReal_v3_with_replay_tracking {
             {"VFCSMOTE_HAT", (LearnerFactory) (d) -> makeVFCSMOTE_HAT() },
             {"VFCSMOTE_NV",  (LearnerFactory) (d) -> makeVFCSMOTE_NV()  },
             {"VFCSMOTE_KNN", (LearnerFactory) (d) -> makeVFCSMOTE_KNN() },
-            {"VFCSMOTE_SWT", (LearnerFactory)       RunnerReal_v3_with_replay_tracking::makeVFCSMOTE_SWT},
-            {"ECHO_ARF",     (LearnerFactory) (d) -> makeECHO_ARF()     },
-            {"ECHO_HAT",     (LearnerFactory) (d) -> makeECHO_HAT()     },
-            {"ECHO_KNN",     (LearnerFactory) (d) -> makeECHO_KNN()     },
-            {"ECHO_NV",      (LearnerFactory) (d) -> makeECHO_NV()      },
-            {"ECHO_SWT",     (LearnerFactory) (d) -> makeECHO_SWT()     },
+            {"VFCSMOTE_SWT", (LearnerFactory)       RunnerReal::makeVFCSMOTE_SWT},
+//            {"ECHO_ARF",     (LearnerFactory) (d) -> makeECHO_ARF()     },
+//            {"ECHO_HAT",     (LearnerFactory) (d) -> makeECHO_HAT()     },
+//            {"ECHO_KNN",     (LearnerFactory) (d) -> makeECHO_KNN()     },
+//            {"ECHO_NV",      (LearnerFactory) (d) -> makeECHO_NV()      },
+//            {"ECHO_SWT",     (LearnerFactory) (d) -> makeECHO_SWT()     },
     };
 
     // ── Factories ─────────────────────────────────────────────────────────────
@@ -248,16 +245,19 @@ public class RunnerReal_v3_with_replay_tracking {
         }
 
         int startFrom = cp.lastCompleted + 1;
-        System.out.printf("=== RunnerReal_v3 with Replay Tracking ===%n");
+        System.out.printf("=== RunnerReal_v3 (Percentage-based Delays) ===%n");
         System.out.printf("  Total runs : %d%n", totalRuns);
         System.out.printf("  Resuming from run: %d%n", startFrom);
         System.out.printf("  Threads    : %d%n", N_THREADS);
         System.out.printf("  Output     : %s%n%n", OUTPUT_ROOT);
 
+        AtomicInteger completed = new AtomicInteger(startFrom);
+        long wallStart = System.currentTimeMillis();
+
         // Show absolute Δ values per dataset
         System.out.println("  Delay percentages and absolute values:");
         System.out.printf("  %-10s %8s", "Dataset", "Size");
-        for (double pct : DELAY_PERCENTAGES) 
+        for (double pct : DELAY_PERCENTAGES)
             System.out.printf(" %10s", String.format("%.1f%%", pct*100));
         System.out.println();
         for (Object[] ds : DATASETS) {
@@ -270,9 +270,6 @@ public class RunnerReal_v3_with_replay_tracking {
             System.out.println();
         }
         System.out.println();
-
-        AtomicInteger completed = new AtomicInteger(startFrom);
-        long wallStart = System.currentTimeMillis();
 
         ExecutorService pool = Executors.newFixedThreadPool(N_THREADS);
         List<Future<?>> futures = new ArrayList<>();
@@ -292,8 +289,8 @@ public class RunnerReal_v3_with_replay_tracking {
                 for (double delayPct : DELAY_PERCENTAGES) {
                     int delta = (int)(delayPct * streamSize);
                     runs.add(new RunConfig(
-                        filePath, datasetName, streamSize,
-                        learnerName, factory, delta, delayPct
+                            filePath, datasetName, streamSize,
+                            learnerName, factory, delta, delayPct
                     ));
                 }
             }
@@ -326,12 +323,6 @@ public class RunnerReal_v3_with_replay_tracking {
                         + String.format("delta%.1fpct", rc.delayPct * 100)
                         + ".csv";
 
-                String replayFile = OUTPUT_ROOT
-                        + rc.datasetName + "__"
-                        + rc.learnerName + "__"
-                        + String.format("delta%.1fpct", rc.delayPct * 100)
-                        + "__replayStats.csv";
-
                 int done = completed.incrementAndGet();
                 synchronized (System.out) {
                     System.out.printf("[%3d/%d] %-14s | %-8s | Δ=%-6d (%.2f%%)%n",
@@ -343,11 +334,8 @@ public class RunnerReal_v3_with_replay_tracking {
                     Classifier learner = rc.factory.create(rc.delta > 0);
 
 
-                    int replayCount = runExperiment(ps, rc.datasetName, rc.streamSize,
+                    runExperiment(ps, rc.datasetName, rc.streamSize,
                             rc.learnerName, learner, rc.delta, outFile);
-
-                    // Log replay stats
-                    logReplayStats(replayFile, rc.learnerName, rc.delayPct, replayCount);
 
                     logCheckpoint(runIndex, totalRuns);
                 } catch (Exception e) {
@@ -415,7 +403,7 @@ public class RunnerReal_v3_with_replay_tracking {
 
     // ── Single experiment run ─────────────────────────────────────────────────
 
-    static int runExperiment(PreloadedStream ps,
+    static void runExperiment(PreloadedStream ps,
                               String datasetName,
                               int streamSize,
                               String learnerName,
@@ -435,7 +423,6 @@ public class RunnerReal_v3_with_replay_tracking {
         Queue<PendingEntry> pending      = new LinkedList<>();
         boolean             headerWritten = false;
         long                t             = 0;
-        int                 echoReplayCount = 0;
 
         PrintStream out =
                 new PrintStream(new FileOutputStream(outputPath, false));
@@ -470,6 +457,7 @@ public class RunnerReal_v3_with_replay_tracking {
                 out.printf("%d,%d,%d,%d%n",
                         due.tArrival, t, trueClass, due.predClass);
 
+                // ECHO observe
 
 
                 // Train on real
@@ -500,39 +488,6 @@ public class RunnerReal_v3_with_replay_tracking {
         }
 
         out.close();
-
-        // Extract replay count from learner
-        int totalReplayed = extractReplayCount(learner, learnerName, echoReplayCount);
-        return totalReplayed;
-    }
-
-    // ── Extract replay count ──────────────────────────────────────────────────
-
-    static int extractReplayCount(Classifier learner, String learnerName, int echoCount) {
-        if (learnerName.startsWith("ECHO")) {
-            return echoCount;
-        } else if (learner instanceof VFCSMOTE) {
-            return ((VFCSMOTE) learner).getCumulativeSyntheticsGenerated();
-        } else if (learner instanceof CSMOTE) {
-            return ((CSMOTE) learner).getCumulativeSyntheticsGenerated();
-        } else if (learner instanceof RebalanceStream) {
-            return ((RebalanceStream) learner).getCumulativeSyntheticsGenerated();
-        } else if (learner instanceof OOB) {
-            return ((OOB) learner).getCumulativeResampledInstances();
-        } else if (learner instanceof UOB) {
-            return ((UOB) learner).getCumulativeResampledInstances();
-        }
-        return 0;  // ARF has no oversampling
-    }
-
-    // ── Log replay stats ──────────────────────────────────────────────────────
-
-    static void logReplayStats(String path, String learner, double delayPct, int count)
-            throws IOException {
-        try (PrintWriter pw = new PrintWriter(new FileWriter(path, false))) {
-            pw.println("learner,delta_pct,n_replayed");
-            pw.printf("%s,%.3f,%d%n", learner, delayPct, count);
-        }
     }
 
     // ── Helpers ───────────────────────────────────────────────────────────────

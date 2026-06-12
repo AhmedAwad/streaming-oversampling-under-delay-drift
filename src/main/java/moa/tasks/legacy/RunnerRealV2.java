@@ -1,4 +1,4 @@
-package moa.tasks;
+package moa.tasks.legacy;
 
 import moa.classifiers.Classifier;
 import moa.classifiers.bayes.NaiveBayes;
