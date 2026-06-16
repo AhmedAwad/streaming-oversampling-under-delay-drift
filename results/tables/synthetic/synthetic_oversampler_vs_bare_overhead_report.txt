@@ -1,0 +1,219 @@
+==============================================================================================================
+OVERSAMPLER vs BARE-LEARNER COMPARISON WITH REPLAY OVERHEAD
+Primary metric: refined Gmean
+Bare-learner reference set: ['ARF', 'HAT', 'KNN', 'NV', 'SWT', 'OzaBag']
+Oversamplers analysed:      ['CSMOTE', 'RB', 'OOB', 'UOB', 'VFCSMOTE_ARF', 'VFCSMOTE_HAT', 'VFCSMOTE_KNN', 'VFCSMOTE_NV', 'VFCSMOTE_SWT']
+Parquet folder: experiments/results/label_delay_study/results_all_rhos_parquet
+Replay folder:  experiments/results/label_delay_study/results_replay_stats_synthetic
+==============================================================================================================
+
+Format: per oversampler, per ρ, per stream:
+  beats [<bare>(+Δ), ...]   |  n_replayed=N
+  (Δ = refined_Gmean(oversampler) − refined_Gmean(bare))
+  n_replayed is the cumulative replay/synthetic count for that (stream, learner, ρ).
+  n_replayed=N/A means no replay-stats entry was found for that cell.
+
+
+[CSMOTE]
+--------------------------------------------------------------------------------
+  ρ=0p25  seaG_1,9: beats ['ARF (+0.0992)', 'HAT (+0.0644)', 'KNN (+0.1663)', 'NV (+0.3095)', 'SWT (+0.1029)', 'OzaBag (+0.0684)']  |  n_replayed=N/A
+  ρ=0p25  seaG_2,8: beats ['ARF (+0.0507)', 'HAT (+0.0825)', 'KNN (+0.0780)', 'NV (+0.1644)', 'SWT (+0.0711)', 'OzaBag (+0.0461)']  |  n_replayed=N/A
+  ρ=0p25  seaG_3,7: beats ['KNN (+0.0262)', 'NV (+0.0724)', 'OzaBag (+0.0651)']  |  n_replayed=N/A
+  ρ=0p25  sea_1,9: beats ['ARF (+0.0922)', 'HAT (+0.0726)', 'KNN (+0.1581)', 'NV (+0.3092)', 'SWT (+0.0974)', 'OzaBag (+0.0691)']  |  n_replayed=N/A
+  ρ=0p25  sea_2,8: beats ['ARF (+0.0492)', 'HAT (+0.0879)', 'KNN (+0.0798)', 'NV (+0.1731)', 'SWT (+0.0669)', 'OzaBag (+0.0536)']  |  n_replayed=N/A
+  ρ=0p25  sea_3,7: beats ['KNN (+0.0217)', 'NV (+0.0761)', 'OzaBag (+0.0671)']  |  n_replayed=N/A
+  ρ=1p0  seaG_1,9: beats ['ARF (+0.0992)', 'HAT (+0.0644)', 'KNN (+0.1663)', 'NV (+0.3095)', 'SWT (+0.1093)', 'OzaBag (+0.0684)']  |  n_replayed=N/A
+  ρ=1p0  seaG_2,8: beats ['ARF (+0.0507)', 'HAT (+0.0825)', 'KNN (+0.0780)', 'NV (+0.1644)', 'SWT (+0.0692)', 'OzaBag (+0.0461)']  |  n_replayed=N/A
+  ρ=1p0  seaG_3,7: beats ['KNN (+0.0262)', 'NV (+0.0724)', 'OzaBag (+0.0651)']  |  n_replayed=N/A
+  ρ=1p0  sea_1,9: beats ['ARF (+0.0922)', 'HAT (+0.0726)', 'KNN (+0.1581)', 'NV (+0.3092)', 'SWT (+0.1019)', 'OzaBag (+0.0691)']  |  n_replayed=N/A
+  ρ=1p0  sea_2,8: beats ['ARF (+0.0492)', 'HAT (+0.0879)', 'KNN (+0.0798)', 'NV (+0.1731)', 'SWT (+0.0673)', 'OzaBag (+0.0536)']  |  n_replayed=N/A
+  ρ=1p0  sea_3,7: beats ['KNN (+0.0217)', 'NV (+0.0761)', 'OzaBag (+0.0671)']  |  n_replayed=N/A
+  ρ=2p0  seaG_1,9: beats ['ARF (+0.0992)', 'HAT (+0.0644)', 'KNN (+0.1663)', 'NV (+0.3095)', 'SWT (+0.1112)', 'OzaBag (+0.0684)']  |  n_replayed=N/A
+  ρ=2p0  seaG_2,8: beats ['ARF (+0.0507)', 'HAT (+0.0825)', 'KNN (+0.0780)', 'NV (+0.1644)', 'SWT (+0.0708)', 'OzaBag (+0.0461)']  |  n_replayed=N/A
+  ρ=2p0  seaG_3,7: beats ['KNN (+0.0262)', 'NV (+0.0724)', 'OzaBag (+0.0651)']  |  n_replayed=N/A
+  ρ=2p0  sea_1,9: beats ['ARF (+0.0922)', 'HAT (+0.0726)', 'KNN (+0.1581)', 'NV (+0.3092)', 'SWT (+0.1043)', 'OzaBag (+0.0691)']  |  n_replayed=N/A
+  ρ=2p0  sea_2,8: beats ['ARF (+0.0492)', 'HAT (+0.0879)', 'KNN (+0.0798)', 'NV (+0.1731)', 'SWT (+0.0666)', 'OzaBag (+0.0536)']  |  n_replayed=N/A
+  ρ=2p0  sea_3,7: beats ['KNN (+0.0217)', 'NV (+0.0761)', 'OzaBag (+0.0671)']  |  n_replayed=N/A
+
+[RB]
+--------------------------------------------------------------------------------
+  ρ=0p25  seaG_1,9: beats ['ARF (+0.0420)', 'HAT (+0.0072)', 'KNN (+0.1090)', 'NV (+0.2522)', 'SWT (+0.0457)', 'OzaBag (+0.0111)']  |  n_replayed=N/A
+  ρ=0p25  seaG_2,8: beats ['ARF (+0.0069)', 'HAT (+0.0388)', 'KNN (+0.0343)', 'NV (+0.1206)', 'SWT (+0.0273)', 'OzaBag (+0.0023)']  |  n_replayed=N/A
+  ρ=0p25  seaG_3,7: beats ['NV (+0.0333)', 'OzaBag (+0.0261)']  |  n_replayed=N/A
+  ρ=0p25  sea_1,9: beats ['ARF (+0.0336)', 'HAT (+0.0140)', 'KNN (+0.0995)', 'NV (+0.2506)', 'SWT (+0.0389)', 'OzaBag (+0.0105)']  |  n_replayed=N/A
+  ρ=0p25  sea_2,8: beats ['HAT (+0.0378)', 'KNN (+0.0297)', 'NV (+0.1230)', 'SWT (+0.0167)', 'OzaBag (+0.0035)']  |  n_replayed=N/A
+  ρ=0p25  sea_3,7: beats ['NV (+0.0390)', 'OzaBag (+0.0300)']  |  n_replayed=N/A
+  ρ=1p0  seaG_1,9: beats ['ARF (+0.0420)', 'HAT (+0.0072)', 'KNN (+0.1090)', 'NV (+0.2522)', 'SWT (+0.0520)', 'OzaBag (+0.0111)']  |  n_replayed=N/A
+  ρ=1p0  seaG_2,8: beats ['ARF (+0.0069)', 'HAT (+0.0388)', 'KNN (+0.0343)', 'NV (+0.1206)', 'SWT (+0.0254)', 'OzaBag (+0.0023)']  |  n_replayed=N/A
+  ρ=1p0  seaG_3,7: beats ['NV (+0.0333)', 'OzaBag (+0.0261)']  |  n_replayed=N/A
+  ρ=1p0  sea_1,9: beats ['ARF (+0.0336)', 'HAT (+0.0140)', 'KNN (+0.0995)', 'NV (+0.2506)', 'SWT (+0.0433)', 'OzaBag (+0.0105)']  |  n_replayed=N/A
+  ρ=1p0  sea_2,8: beats ['HAT (+0.0378)', 'KNN (+0.0297)', 'NV (+0.1230)', 'SWT (+0.0172)', 'OzaBag (+0.0035)']  |  n_replayed=N/A
+  ρ=1p0  sea_3,7: beats ['NV (+0.0390)', 'OzaBag (+0.0300)']  |  n_replayed=N/A
+  ρ=2p0  seaG_1,9: beats ['ARF (+0.0420)', 'HAT (+0.0072)', 'KNN (+0.1090)', 'NV (+0.2522)', 'SWT (+0.0539)', 'OzaBag (+0.0111)']  |  n_replayed=N/A
+  ρ=2p0  seaG_2,8: beats ['ARF (+0.0069)', 'HAT (+0.0388)', 'KNN (+0.0343)', 'NV (+0.1206)', 'SWT (+0.0271)', 'OzaBag (+0.0023)']  |  n_replayed=N/A
+  ρ=2p0  seaG_3,7: beats ['NV (+0.0333)', 'OzaBag (+0.0261)']  |  n_replayed=N/A
+  ρ=2p0  sea_1,9: beats ['ARF (+0.0336)', 'HAT (+0.0140)', 'KNN (+0.0995)', 'NV (+0.2506)', 'SWT (+0.0458)', 'OzaBag (+0.0105)']  |  n_replayed=N/A
+  ρ=2p0  sea_2,8: beats ['HAT (+0.0378)', 'KNN (+0.0297)', 'NV (+0.1230)', 'SWT (+0.0164)', 'OzaBag (+0.0035)']  |  n_replayed=N/A
+  ρ=2p0  sea_3,7: beats ['NV (+0.0390)', 'OzaBag (+0.0300)']  |  n_replayed=N/A
+
+[OOB]
+--------------------------------------------------------------------------------
+  ρ=0p25  seaG_1,9: beats ['ARF (+0.2430)', 'HAT (+0.2082)', 'KNN (+0.3101)', 'NV (+0.4533)', 'SWT (+0.2467)', 'OzaBag (+0.2122)']  |  n_replayed=N/A
+  ρ=0p25  seaG_2,8: beats ['ARF (+0.1325)', 'HAT (+0.1644)', 'KNN (+0.1599)', 'NV (+0.2462)', 'SWT (+0.1529)', 'OzaBag (+0.1279)']  |  n_replayed=N/A
+  ρ=0p25  seaG_3,7: beats ['ARF (+0.0238)', 'HAT (+0.0126)', 'KNN (+0.0696)', 'NV (+0.1158)', 'SWT (+0.0191)', 'OzaBag (+0.1085)']  |  n_replayed=N/A
+  ρ=0p25  sea_1,9: beats ['ARF (+0.2379)', 'HAT (+0.2182)', 'KNN (+0.3038)', 'NV (+0.4549)', 'SWT (+0.2431)', 'OzaBag (+0.2148)']  |  n_replayed=N/A
+  ρ=0p25  sea_2,8: beats ['ARF (+0.1249)', 'HAT (+0.1636)', 'KNN (+0.1555)', 'NV (+0.2488)', 'SWT (+0.1425)', 'OzaBag (+0.1292)']  |  n_replayed=N/A
+  ρ=0p25  sea_3,7: beats ['ARF (+0.0122)', 'HAT (+0.0063)', 'KNN (+0.0635)', 'NV (+0.1178)', 'SWT (+0.0017)', 'OzaBag (+0.1088)']  |  n_replayed=N/A
+  ρ=1p0  seaG_1,9: beats ['ARF (+0.2430)', 'HAT (+0.2082)', 'KNN (+0.3101)', 'NV (+0.4533)', 'SWT (+0.2531)', 'OzaBag (+0.2122)']  |  n_replayed=N/A
+  ρ=1p0  seaG_2,8: beats ['ARF (+0.1325)', 'HAT (+0.1644)', 'KNN (+0.1599)', 'NV (+0.2462)', 'SWT (+0.1510)', 'OzaBag (+0.1279)']  |  n_replayed=N/A
+  ρ=1p0  seaG_3,7: beats ['ARF (+0.0238)', 'HAT (+0.0126)', 'KNN (+0.0696)', 'NV (+0.1158)', 'SWT (+0.0161)', 'OzaBag (+0.1085)']  |  n_replayed=N/A
+  ρ=1p0  sea_1,9: beats ['ARF (+0.2379)', 'HAT (+0.2182)', 'KNN (+0.3038)', 'NV (+0.4549)', 'SWT (+0.2476)', 'OzaBag (+0.2148)']  |  n_replayed=N/A
+  ρ=1p0  sea_2,8: beats ['ARF (+0.1249)', 'HAT (+0.1636)', 'KNN (+0.1555)', 'NV (+0.2488)', 'SWT (+0.1430)', 'OzaBag (+0.1292)']  |  n_replayed=N/A
+  ρ=1p0  sea_3,7: beats ['ARF (+0.0122)', 'HAT (+0.0063)', 'KNN (+0.0635)', 'NV (+0.1178)', 'SWT (+0.0027)', 'OzaBag (+0.1088)']  |  n_replayed=N/A
+  ρ=2p0  seaG_1,9: beats ['ARF (+0.2430)', 'HAT (+0.2082)', 'KNN (+0.3101)', 'NV (+0.4533)', 'SWT (+0.2550)', 'OzaBag (+0.2122)']  |  n_replayed=N/A
+  ρ=2p0  seaG_2,8: beats ['ARF (+0.1325)', 'HAT (+0.1644)', 'KNN (+0.1599)', 'NV (+0.2462)', 'SWT (+0.1527)', 'OzaBag (+0.1279)']  |  n_replayed=N/A
+  ρ=2p0  seaG_3,7: beats ['ARF (+0.0238)', 'HAT (+0.0126)', 'KNN (+0.0696)', 'NV (+0.1158)', 'SWT (+0.0184)', 'OzaBag (+0.1085)']  |  n_replayed=N/A
+  ρ=2p0  sea_1,9: beats ['ARF (+0.2379)', 'HAT (+0.2182)', 'KNN (+0.3038)', 'NV (+0.4549)', 'SWT (+0.2500)', 'OzaBag (+0.2148)']  |  n_replayed=N/A
+  ρ=2p0  sea_2,8: beats ['ARF (+0.1249)', 'HAT (+0.1636)', 'KNN (+0.1555)', 'NV (+0.2488)', 'SWT (+0.1422)', 'OzaBag (+0.1292)']  |  n_replayed=N/A
+  ρ=2p0  sea_3,7: beats ['ARF (+0.0122)', 'HAT (+0.0063)', 'KNN (+0.0635)', 'NV (+0.1178)', 'SWT (+0.0024)', 'OzaBag (+0.1088)']  |  n_replayed=N/A
+
+[UOB]
+--------------------------------------------------------------------------------
+  ρ=0p25  seaG_1,9: beats ['ARF (+0.2796)', 'HAT (+0.2448)', 'KNN (+0.3467)', 'NV (+0.4899)', 'SWT (+0.2833)', 'OzaBag (+0.2488)']  |  n_replayed=N/A
+  ρ=0p25  seaG_2,8: beats ['ARF (+0.1446)', 'HAT (+0.1764)', 'KNN (+0.1719)', 'NV (+0.2582)', 'SWT (+0.1649)', 'OzaBag (+0.1399)']  |  n_replayed=N/A
+  ρ=0p25  seaG_3,7: beats ['ARF (+0.0191)', 'HAT (+0.0079)', 'KNN (+0.0649)', 'NV (+0.1111)', 'SWT (+0.0144)', 'OzaBag (+0.1038)']  |  n_replayed=N/A
+  ρ=0p25  sea_1,9: beats ['ARF (+0.2760)', 'HAT (+0.2564)', 'KNN (+0.3419)', 'NV (+0.4930)', 'SWT (+0.2813)', 'OzaBag (+0.2529)']  |  n_replayed=N/A
+  ρ=0p25  sea_2,8: beats ['ARF (+0.1359)', 'HAT (+0.1746)', 'KNN (+0.1665)', 'NV (+0.2598)', 'SWT (+0.1536)', 'OzaBag (+0.1403)']  |  n_replayed=N/A
+  ρ=0p25  sea_3,7: beats ['ARF (+0.0097)', 'HAT (+0.0038)', 'KNN (+0.0610)', 'NV (+0.1153)', 'OzaBag (+0.1063)']  |  n_replayed=N/A
+  ρ=1p0  seaG_1,9: beats ['ARF (+0.2796)', 'HAT (+0.2448)', 'KNN (+0.3467)', 'NV (+0.4899)', 'SWT (+0.2897)', 'OzaBag (+0.2488)']  |  n_replayed=N/A
+  ρ=1p0  seaG_2,8: beats ['ARF (+0.1446)', 'HAT (+0.1764)', 'KNN (+0.1719)', 'NV (+0.2582)', 'SWT (+0.1630)', 'OzaBag (+0.1399)']  |  n_replayed=N/A
+  ρ=1p0  seaG_3,7: beats ['ARF (+0.0191)', 'HAT (+0.0079)', 'KNN (+0.0649)', 'NV (+0.1111)', 'SWT (+0.0114)', 'OzaBag (+0.1038)']  |  n_replayed=N/A
+  ρ=1p0  sea_1,9: beats ['ARF (+0.2760)', 'HAT (+0.2564)', 'KNN (+0.3419)', 'NV (+0.4930)', 'SWT (+0.2857)', 'OzaBag (+0.2529)']  |  n_replayed=N/A
+  ρ=1p0  sea_2,8: beats ['ARF (+0.1359)', 'HAT (+0.1746)', 'KNN (+0.1665)', 'NV (+0.2598)', 'SWT (+0.1540)', 'OzaBag (+0.1403)']  |  n_replayed=N/A
+  ρ=1p0  sea_3,7: beats ['ARF (+0.0097)', 'HAT (+0.0038)', 'KNN (+0.0610)', 'NV (+0.1153)', 'SWT (+0.0001)', 'OzaBag (+0.1063)']  |  n_replayed=N/A
+  ρ=2p0  seaG_1,9: beats ['ARF (+0.2796)', 'HAT (+0.2448)', 'KNN (+0.3467)', 'NV (+0.4899)', 'SWT (+0.2916)', 'OzaBag (+0.2488)']  |  n_replayed=N/A
+  ρ=2p0  seaG_2,8: beats ['ARF (+0.1446)', 'HAT (+0.1764)', 'KNN (+0.1719)', 'NV (+0.2582)', 'SWT (+0.1647)', 'OzaBag (+0.1399)']  |  n_replayed=N/A
+  ρ=2p0  seaG_3,7: beats ['ARF (+0.0191)', 'HAT (+0.0079)', 'KNN (+0.0649)', 'NV (+0.1111)', 'SWT (+0.0137)', 'OzaBag (+0.1038)']  |  n_replayed=N/A
+  ρ=2p0  sea_1,9: beats ['ARF (+0.2760)', 'HAT (+0.2564)', 'KNN (+0.3419)', 'NV (+0.4930)', 'SWT (+0.2881)', 'OzaBag (+0.2529)']  |  n_replayed=N/A
+  ρ=2p0  sea_2,8: beats ['ARF (+0.1359)', 'HAT (+0.1746)', 'KNN (+0.1665)', 'NV (+0.2598)', 'SWT (+0.1533)', 'OzaBag (+0.1403)']  |  n_replayed=N/A
+  ρ=2p0  sea_3,7: beats ['ARF (+0.0097)', 'HAT (+0.0038)', 'KNN (+0.0610)', 'NV (+0.1153)', 'OzaBag (+0.1063)']  |  n_replayed=N/A
+
+[VFCSMOTE_ARF]
+--------------------------------------------------------------------------------
+  ρ=0p25  seaG_1,9: beats ['ARF (+0.2556)', 'HAT (+0.2208)', 'KNN (+0.3227)', 'NV (+0.4658)', 'SWT (+0.2593)', 'OzaBag (+0.2247)']  |  n_replayed=N/A
+  ρ=0p25  seaG_2,8: beats ['ARF (+0.1285)', 'HAT (+0.1603)', 'KNN (+0.1558)', 'NV (+0.2422)', 'SWT (+0.1489)', 'OzaBag (+0.1238)']  |  n_replayed=N/A
+  ρ=0p25  seaG_3,7: beats ['ARF (+0.0224)', 'HAT (+0.0112)', 'KNN (+0.0682)', 'NV (+0.1144)', 'SWT (+0.0176)', 'OzaBag (+0.1071)']  |  n_replayed=N/A
+  ρ=0p25  sea_1,9: beats ['ARF (+0.2599)', 'HAT (+0.2402)', 'KNN (+0.3257)', 'NV (+0.4768)', 'SWT (+0.2651)', 'OzaBag (+0.2368)']  |  n_replayed=N/A
+  ρ=0p25  sea_2,8: beats ['ARF (+0.1186)', 'HAT (+0.1574)', 'KNN (+0.1493)', 'NV (+0.2426)', 'SWT (+0.1363)', 'OzaBag (+0.1230)']  |  n_replayed=N/A
+  ρ=0p25  sea_3,7: beats ['ARF (+0.0158)', 'HAT (+0.0098)', 'KNN (+0.0670)', 'NV (+0.1213)', 'SWT (+0.0052)', 'OzaBag (+0.1123)']  |  n_replayed=N/A
+  ρ=1p0  seaG_1,9: beats ['ARF (+0.2513)', 'HAT (+0.2165)', 'KNN (+0.3184)', 'NV (+0.4616)', 'SWT (+0.2614)', 'OzaBag (+0.2205)']  |  n_replayed=N/A
+  ρ=1p0  seaG_2,8: beats ['ARF (+0.1283)', 'HAT (+0.1601)', 'KNN (+0.1556)', 'NV (+0.2420)', 'SWT (+0.1468)', 'OzaBag (+0.1236)']  |  n_replayed=N/A
+  ρ=1p0  seaG_3,7: beats ['ARF (+0.0227)', 'HAT (+0.0115)', 'KNN (+0.0685)', 'NV (+0.1147)', 'SWT (+0.0150)', 'OzaBag (+0.1074)']  |  n_replayed=N/A
+  ρ=1p0  sea_1,9: beats ['ARF (+0.2600)', 'HAT (+0.2403)', 'KNN (+0.3258)', 'NV (+0.4770)', 'SWT (+0.2696)', 'OzaBag (+0.2369)']  |  n_replayed=N/A
+  ρ=1p0  sea_2,8: beats ['ARF (+0.1197)', 'HAT (+0.1585)', 'KNN (+0.1504)', 'NV (+0.2437)', 'SWT (+0.1378)', 'OzaBag (+0.1241)']  |  n_replayed=N/A
+  ρ=1p0  sea_3,7: beats ['ARF (+0.0185)', 'HAT (+0.0125)', 'KNN (+0.0698)', 'NV (+0.1241)', 'SWT (+0.0089)', 'OzaBag (+0.1151)']  |  n_replayed=N/A
+  ρ=2p0  seaG_1,9: beats ['ARF (+0.2542)', 'HAT (+0.2194)', 'KNN (+0.3212)', 'NV (+0.4644)', 'SWT (+0.2661)', 'OzaBag (+0.2233)']  |  n_replayed=N/A
+  ρ=2p0  seaG_2,8: beats ['ARF (+0.1289)', 'HAT (+0.1607)', 'KNN (+0.1562)', 'NV (+0.2426)', 'SWT (+0.1490)', 'OzaBag (+0.1242)']  |  n_replayed=N/A
+  ρ=2p0  seaG_3,7: beats ['ARF (+0.0220)', 'HAT (+0.0108)', 'KNN (+0.0678)', 'NV (+0.1140)', 'SWT (+0.0166)', 'OzaBag (+0.1067)']  |  n_replayed=N/A
+  ρ=2p0  sea_1,9: beats ['ARF (+0.2572)', 'HAT (+0.2375)', 'KNN (+0.3230)', 'NV (+0.4741)', 'SWT (+0.2693)', 'OzaBag (+0.2340)']  |  n_replayed=N/A
+  ρ=2p0  sea_2,8: beats ['ARF (+0.1153)', 'HAT (+0.1540)', 'KNN (+0.1459)', 'NV (+0.2392)', 'SWT (+0.1326)', 'OzaBag (+0.1197)']  |  n_replayed=N/A
+  ρ=2p0  sea_3,7: beats ['ARF (+0.0153)', 'HAT (+0.0094)', 'KNN (+0.0666)', 'NV (+0.1209)', 'SWT (+0.0055)', 'OzaBag (+0.1119)']  |  n_replayed=N/A
+
+[VFCSMOTE_HAT]
+--------------------------------------------------------------------------------
+  ρ=0p25  seaG_1,9: beats ['ARF (+0.1940)', 'HAT (+0.1592)', 'KNN (+0.2611)', 'NV (+0.4042)', 'SWT (+0.1977)', 'OzaBag (+0.1631)']  |  n_replayed=N/A
+  ρ=0p25  seaG_2,8: beats ['ARF (+0.1232)', 'HAT (+0.1551)', 'KNN (+0.1506)', 'NV (+0.2369)', 'SWT (+0.1436)', 'OzaBag (+0.1186)']  |  n_replayed=N/A
+  ρ=0p25  seaG_3,7: beats ['ARF (+0.0115)', 'HAT (+0.0003)', 'KNN (+0.0573)', 'NV (+0.1036)', 'SWT (+0.0068)', 'OzaBag (+0.0963)']  |  n_replayed=N/A
+  ρ=0p25  sea_1,9: beats ['ARF (+0.2322)', 'HAT (+0.2125)', 'KNN (+0.2980)', 'NV (+0.4491)', 'SWT (+0.2374)', 'OzaBag (+0.2091)']  |  n_replayed=N/A
+  ρ=0p25  sea_2,8: beats ['ARF (+0.1207)', 'HAT (+0.1594)', 'KNN (+0.1513)', 'NV (+0.2446)', 'SWT (+0.1383)', 'OzaBag (+0.1251)']  |  n_replayed=N/A
+  ρ=0p25  sea_3,7: beats ['KNN (+0.0512)', 'NV (+0.1055)', 'OzaBag (+0.0965)']  |  n_replayed=N/A
+  ρ=1p0  seaG_1,9: beats ['ARF (+0.2338)', 'HAT (+0.1990)', 'KNN (+0.3009)', 'NV (+0.4440)', 'SWT (+0.2439)', 'OzaBag (+0.2030)']  |  n_replayed=N/A
+  ρ=1p0  seaG_2,8: beats ['ARF (+0.1251)', 'HAT (+0.1569)', 'KNN (+0.1524)', 'NV (+0.2387)', 'SWT (+0.1435)', 'OzaBag (+0.1204)']  |  n_replayed=N/A
+  ρ=1p0  seaG_3,7: beats ['ARF (+0.0160)', 'HAT (+0.0048)', 'KNN (+0.0618)', 'NV (+0.1080)', 'SWT (+0.0083)', 'OzaBag (+0.1007)']  |  n_replayed=N/A
+  ρ=1p0  sea_1,9: beats ['ARF (+0.2203)', 'HAT (+0.2006)', 'KNN (+0.2861)', 'NV (+0.4372)', 'SWT (+0.2299)', 'OzaBag (+0.1972)']  |  n_replayed=N/A
+  ρ=1p0  sea_2,8: beats ['ARF (+0.1029)', 'HAT (+0.1416)', 'KNN (+0.1335)', 'NV (+0.2268)', 'SWT (+0.1210)', 'OzaBag (+0.1073)']  |  n_replayed=N/A
+  ρ=1p0  sea_3,7: beats ['ARF (+0.0036)', 'KNN (+0.0549)', 'NV (+0.1092)', 'OzaBag (+0.1002)']  |  n_replayed=N/A
+  ρ=2p0  seaG_1,9: beats ['ARF (+0.2396)', 'HAT (+0.2048)', 'KNN (+0.3067)', 'NV (+0.4499)', 'SWT (+0.2516)', 'OzaBag (+0.2088)']  |  n_replayed=N/A
+  ρ=2p0  seaG_2,8: beats ['ARF (+0.1316)', 'HAT (+0.1635)', 'KNN (+0.1589)', 'NV (+0.2453)', 'SWT (+0.1518)', 'OzaBag (+0.1270)']  |  n_replayed=N/A
+  ρ=2p0  seaG_3,7: beats ['ARF (+0.0146)', 'HAT (+0.0034)', 'KNN (+0.0604)', 'NV (+0.1066)', 'SWT (+0.0092)', 'OzaBag (+0.0993)']  |  n_replayed=N/A
+  ρ=2p0  sea_1,9: beats ['ARF (+0.2112)', 'HAT (+0.1915)', 'KNN (+0.2771)', 'NV (+0.4282)', 'SWT (+0.2233)', 'OzaBag (+0.1881)']  |  n_replayed=N/A
+  ρ=2p0  sea_2,8: beats ['ARF (+0.1144)', 'HAT (+0.1531)', 'KNN (+0.1450)', 'NV (+0.2383)', 'SWT (+0.1317)', 'OzaBag (+0.1187)']  |  n_replayed=N/A
+  ρ=2p0  sea_3,7: beats ['ARF (+0.0078)', 'HAT (+0.0019)', 'KNN (+0.0591)', 'NV (+0.1134)', 'OzaBag (+0.1044)']  |  n_replayed=N/A
+
+[VFCSMOTE_KNN]
+--------------------------------------------------------------------------------
+  ρ=0p25  seaG_1,9: beats ['ARF (+0.2440)', 'HAT (+0.2092)', 'KNN (+0.3111)', 'NV (+0.4543)', 'SWT (+0.2477)', 'OzaBag (+0.2132)']  |  n_replayed=N/A
+  ρ=0p25  seaG_2,8: beats ['ARF (+0.1222)', 'HAT (+0.1540)', 'KNN (+0.1495)', 'NV (+0.2359)', 'SWT (+0.1426)', 'OzaBag (+0.1175)']  |  n_replayed=N/A
+  ρ=0p25  seaG_3,7: beats ['ARF (+0.0088)', 'KNN (+0.0546)', 'NV (+0.1008)', 'SWT (+0.0041)', 'OzaBag (+0.0936)']  |  n_replayed=N/A
+  ρ=0p25  sea_1,9: beats ['ARF (+0.2417)', 'HAT (+0.2220)', 'KNN (+0.3075)', 'NV (+0.4587)', 'SWT (+0.2469)', 'OzaBag (+0.2186)']  |  n_replayed=N/A
+  ρ=0p25  sea_2,8: beats ['ARF (+0.1084)', 'HAT (+0.1471)', 'KNN (+0.1390)', 'NV (+0.2323)', 'SWT (+0.1260)', 'OzaBag (+0.1127)']  |  n_replayed=N/A
+  ρ=0p25  sea_3,7: beats ['ARF (+0.0023)', 'KNN (+0.0535)', 'NV (+0.1079)', 'OzaBag (+0.0989)']  |  n_replayed=N/A
+  ρ=1p0  seaG_1,9: beats ['ARF (+0.2474)', 'HAT (+0.2126)', 'KNN (+0.3145)', 'NV (+0.4576)', 'SWT (+0.2575)', 'OzaBag (+0.2165)']  |  n_replayed=N/A
+  ρ=1p0  seaG_2,8: beats ['ARF (+0.1207)', 'HAT (+0.1526)', 'KNN (+0.1481)', 'NV (+0.2344)', 'SWT (+0.1392)', 'OzaBag (+0.1161)']  |  n_replayed=N/A
+  ρ=1p0  seaG_3,7: beats ['ARF (+0.0090)', 'KNN (+0.0548)', 'NV (+0.1010)', 'SWT (+0.0013)', 'OzaBag (+0.0937)']  |  n_replayed=N/A
+  ρ=1p0  sea_1,9: beats ['ARF (+0.2414)', 'HAT (+0.2217)', 'KNN (+0.3072)', 'NV (+0.4584)', 'SWT (+0.2511)', 'OzaBag (+0.2183)']  |  n_replayed=N/A
+  ρ=1p0  sea_2,8: beats ['ARF (+0.1084)', 'HAT (+0.1471)', 'KNN (+0.1390)', 'NV (+0.2323)', 'SWT (+0.1265)', 'OzaBag (+0.1128)']  |  n_replayed=N/A
+  ρ=1p0  sea_3,7: beats ['ARF (+0.0014)', 'KNN (+0.0527)', 'NV (+0.1070)', 'OzaBag (+0.0980)']  |  n_replayed=N/A
+  ρ=2p0  seaG_1,9: beats ['ARF (+0.2454)', 'HAT (+0.2106)', 'KNN (+0.3125)', 'NV (+0.4557)', 'SWT (+0.2574)', 'OzaBag (+0.2146)']  |  n_replayed=N/A
+  ρ=2p0  seaG_2,8: beats ['ARF (+0.1199)', 'HAT (+0.1517)', 'KNN (+0.1472)', 'NV (+0.2336)', 'SWT (+0.1400)', 'OzaBag (+0.1152)']  |  n_replayed=N/A
+  ρ=2p0  seaG_3,7: beats ['ARF (+0.0082)', 'KNN (+0.0540)', 'NV (+0.1003)', 'SWT (+0.0029)', 'OzaBag (+0.0930)']  |  n_replayed=N/A
+  ρ=2p0  sea_1,9: beats ['ARF (+0.2366)', 'HAT (+0.2169)', 'KNN (+0.3024)', 'NV (+0.4536)', 'SWT (+0.2487)', 'OzaBag (+0.2135)']  |  n_replayed=N/A
+  ρ=2p0  sea_2,8: beats ['ARF (+0.1089)', 'HAT (+0.1476)', 'KNN (+0.1395)', 'NV (+0.2328)', 'SWT (+0.1263)', 'OzaBag (+0.1133)']  |  n_replayed=N/A
+  ρ=2p0  sea_3,7: beats ['ARF (+0.0021)', 'KNN (+0.0534)', 'NV (+0.1077)', 'OzaBag (+0.0987)']  |  n_replayed=N/A
+
+[VFCSMOTE_NV]
+--------------------------------------------------------------------------------
+  ρ=0p25  seaG_1,9: beats ['ARF (+0.1812)', 'HAT (+0.1464)', 'KNN (+0.2483)', 'NV (+0.3915)', 'SWT (+0.1849)', 'OzaBag (+0.1504)']  |  n_replayed=N/A
+  ρ=0p25  seaG_2,8: beats ['ARF (+0.0678)', 'HAT (+0.0996)', 'KNN (+0.0951)', 'NV (+0.1815)', 'SWT (+0.0882)', 'OzaBag (+0.0631)']  |  n_replayed=N/A
+  ρ=0p25  seaG_3,7: beats ['NV (+0.0247)', 'OzaBag (+0.0174)']  |  n_replayed=N/A
+  ρ=0p25  sea_1,9: beats ['ARF (+0.1893)', 'HAT (+0.1696)', 'KNN (+0.2552)', 'NV (+0.4063)', 'SWT (+0.1945)', 'OzaBag (+0.1662)']  |  n_replayed=N/A
+  ρ=0p25  sea_2,8: beats ['ARF (+0.0370)', 'HAT (+0.0757)', 'KNN (+0.0676)', 'NV (+0.1609)', 'SWT (+0.0546)', 'OzaBag (+0.0413)']  |  n_replayed=N/A
+  ρ=0p25  sea_3,7: beats ['KNN (+0.0065)', 'NV (+0.0608)', 'OzaBag (+0.0518)']  |  n_replayed=N/A
+  ρ=1p0  seaG_1,9: beats ['ARF (+0.1779)', 'HAT (+0.1431)', 'KNN (+0.2450)', 'NV (+0.3882)', 'SWT (+0.1880)', 'OzaBag (+0.1471)']  |  n_replayed=N/A
+  ρ=1p0  seaG_2,8: beats ['ARF (+0.0428)', 'HAT (+0.0747)', 'KNN (+0.0702)', 'NV (+0.1565)', 'SWT (+0.0613)', 'OzaBag (+0.0382)']  |  n_replayed=N/A
+  ρ=1p0  seaG_3,7: beats ['NV (+0.0198)', 'OzaBag (+0.0126)']  |  n_replayed=N/A
+  ρ=1p0  sea_1,9: beats ['ARF (+0.1598)', 'HAT (+0.1401)', 'KNN (+0.2256)', 'NV (+0.3767)', 'SWT (+0.1694)', 'OzaBag (+0.1366)']  |  n_replayed=N/A
+  ρ=1p0  sea_2,8: beats ['ARF (+0.0375)', 'HAT (+0.0763)', 'KNN (+0.0681)', 'NV (+0.1615)', 'SWT (+0.0556)', 'OzaBag (+0.0419)']  |  n_replayed=N/A
+  ρ=1p0  sea_3,7: beats ['NV (+0.0237)', 'OzaBag (+0.0147)']  |  n_replayed=N/A
+  ρ=2p0  seaG_1,9: beats ['ARF (+0.1539)', 'HAT (+0.1191)', 'KNN (+0.2210)', 'NV (+0.3642)', 'SWT (+0.1659)', 'OzaBag (+0.1231)']  |  n_replayed=N/A
+  ρ=2p0  seaG_2,8: beats ['ARF (+0.0667)', 'HAT (+0.0986)', 'KNN (+0.0940)', 'NV (+0.1804)', 'SWT (+0.0869)', 'OzaBag (+0.0621)']  |  n_replayed=N/A
+  ρ=2p0  seaG_3,7: beats ['NV (+0.0203)', 'OzaBag (+0.0130)']  |  n_replayed=N/A
+  ρ=2p0  sea_1,9: beats ['ARF (+0.1810)', 'HAT (+0.1613)', 'KNN (+0.2468)', 'NV (+0.3979)', 'SWT (+0.1931)', 'OzaBag (+0.1579)']  |  n_replayed=N/A
+  ρ=2p0  sea_2,8: beats ['ARF (+0.0214)', 'HAT (+0.0601)', 'KNN (+0.0520)', 'NV (+0.1453)', 'SWT (+0.0388)', 'OzaBag (+0.0258)']  |  n_replayed=N/A
+  ρ=2p0  sea_3,7: beats ['KNN (+0.0007)', 'NV (+0.0550)', 'OzaBag (+0.0460)']  |  n_replayed=N/A
+
+[VFCSMOTE_SWT]
+--------------------------------------------------------------------------------
+  ρ=0p25  seaG_1,9: beats ['ARF (+0.2429)', 'HAT (+0.2081)', 'KNN (+0.3100)', 'NV (+0.4531)', 'SWT (+0.2466)', 'OzaBag (+0.2120)']  |  n_replayed=N/A
+  ρ=0p25  seaG_2,8: beats ['ARF (+0.1304)', 'HAT (+0.1623)', 'KNN (+0.1578)', 'NV (+0.2441)', 'SWT (+0.1508)', 'OzaBag (+0.1258)']  |  n_replayed=N/A
+  ρ=0p25  seaG_3,7: beats ['ARF (+0.0223)', 'HAT (+0.0111)', 'KNN (+0.0681)', 'NV (+0.1143)', 'SWT (+0.0176)', 'OzaBag (+0.1071)']  |  n_replayed=N/A
+  ρ=0p25  sea_1,9: beats ['ARF (+0.2487)', 'HAT (+0.2290)', 'KNN (+0.3145)', 'NV (+0.4656)', 'SWT (+0.2539)', 'OzaBag (+0.2256)']  |  n_replayed=N/A
+  ρ=0p25  sea_2,8: beats ['ARF (+0.1198)', 'HAT (+0.1585)', 'KNN (+0.1504)', 'NV (+0.2437)', 'SWT (+0.1375)', 'OzaBag (+0.1242)']  |  n_replayed=N/A
+  ρ=0p25  sea_3,7: beats ['ARF (+0.0107)', 'HAT (+0.0048)', 'KNN (+0.0620)', 'NV (+0.1163)', 'SWT (+0.0002)', 'OzaBag (+0.1073)']  |  n_replayed=N/A
+  ρ=1p0  seaG_1,9: beats ['ARF (+0.2484)', 'HAT (+0.2136)', 'KNN (+0.3155)', 'NV (+0.4587)', 'SWT (+0.2585)', 'OzaBag (+0.2176)']  |  n_replayed=N/A
+  ρ=1p0  seaG_2,8: beats ['ARF (+0.1309)', 'HAT (+0.1627)', 'KNN (+0.1582)', 'NV (+0.2446)', 'SWT (+0.1494)', 'OzaBag (+0.1262)']  |  n_replayed=N/A
+  ρ=1p0  seaG_3,7: beats ['ARF (+0.0209)', 'HAT (+0.0097)', 'KNN (+0.0667)', 'NV (+0.1129)', 'SWT (+0.0132)', 'OzaBag (+0.1057)']  |  n_replayed=N/A
+  ρ=1p0  sea_1,9: beats ['ARF (+0.2484)', 'HAT (+0.2287)', 'KNN (+0.3143)', 'NV (+0.4654)', 'SWT (+0.2581)', 'OzaBag (+0.2253)']  |  n_replayed=N/A
+  ρ=1p0  sea_2,8: beats ['ARF (+0.1219)', 'HAT (+0.1606)', 'KNN (+0.1525)', 'NV (+0.2458)', 'SWT (+0.1400)', 'OzaBag (+0.1263)']  |  n_replayed=N/A
+  ρ=1p0  sea_3,7: beats ['ARF (+0.0118)', 'HAT (+0.0059)', 'KNN (+0.0631)', 'NV (+0.1174)', 'SWT (+0.0023)', 'OzaBag (+0.1084)']  |  n_replayed=N/A
+  ρ=2p0  seaG_1,9: beats ['ARF (+0.2341)', 'HAT (+0.1993)', 'KNN (+0.3012)', 'NV (+0.4444)', 'SWT (+0.2461)', 'OzaBag (+0.2033)']  |  n_replayed=N/A
+  ρ=2p0  seaG_2,8: beats ['ARF (+0.1321)', 'HAT (+0.1639)', 'KNN (+0.1594)', 'NV (+0.2458)', 'SWT (+0.1522)', 'OzaBag (+0.1274)']  |  n_replayed=N/A
+  ρ=2p0  seaG_3,7: beats ['ARF (+0.0206)', 'HAT (+0.0094)', 'KNN (+0.0664)', 'NV (+0.1126)', 'SWT (+0.0152)', 'OzaBag (+0.1053)']  |  n_replayed=N/A
+  ρ=2p0  sea_1,9: beats ['ARF (+0.2503)', 'HAT (+0.2307)', 'KNN (+0.3162)', 'NV (+0.4673)', 'SWT (+0.2624)', 'OzaBag (+0.2272)']  |  n_replayed=N/A
+  ρ=2p0  sea_2,8: beats ['ARF (+0.1207)', 'HAT (+0.1594)', 'KNN (+0.1513)', 'NV (+0.2446)', 'SWT (+0.1380)', 'OzaBag (+0.1251)']  |  n_replayed=N/A
+  ρ=2p0  sea_3,7: beats ['ARF (+0.0118)', 'HAT (+0.0058)', 'KNN (+0.0630)', 'NV (+0.1173)', 'SWT (+0.0019)', 'OzaBag (+0.1083)']  |  n_replayed=N/A
+
+==============================================================================================================
+INTERPRETATION NOTES
+==============================================================================================================
+
+  * "Beats" means strictly greater refined Gmean than the bare learner on
+    the same stream × ρ cell. Δ values in parentheses are the margin.
+  * n_replayed is read directly from the replayStats CSVs; the value is the
+    cumulative count of replayed / synthesised instances reported by the
+    learner over the run. Lower is better (less overhead).
+  * Use this section to find oversamplers that match the bare-learner-
+    beating behaviour of OOB / VFCSMOTE at a lower processing cost.
+  * Streams use the parquet naming convention (commas, e.g. seaG_1,9);
+    replayStats CSV filenames use underscores (e.g. seaG_1_9). The script
+    normalises both for matching.

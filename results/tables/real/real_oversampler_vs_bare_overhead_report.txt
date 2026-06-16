@@ -1,0 +1,219 @@
+==============================================================================================================
+OVERSAMPLER vs BARE-LEARNER COMPARISON WITH REPLAY OVERHEAD
+Primary metric: refined Gmean
+Bare-learner reference set: ['ARF', 'HAT', 'KNN', 'NV', 'SWT', 'OzaBag']
+Oversamplers analysed:      ['CSMOTE', 'RB', 'OOB', 'UOB', 'VFCSMOTE_ARF', 'VFCSMOTE_HAT', 'VFCSMOTE_KNN', 'VFCSMOTE_NV', 'VFCSMOTE_SWT']
+Parquet folder: experiments/results/label_delay_study/results_real_all_datasets_parquet
+Replay folder:  experiments/results/label_delay_study/results_replay_stats_real
+==============================================================================================================
+
+Format: per oversampler, per δ%, per dataset:
+  beats [<bare>(+Δ), ...]   |  n_replayed=N
+  (Δ = refined_Gmean(oversampler) − refined_Gmean(bare))
+  n_replayed is the cumulative replay/synthetic count for that (dataset, learner, δ%).
+  n_replayed=N/A means no replay-stats entry was found for that cell.
+
+
+[CSMOTE]
+--------------------------------------------------------------------------------
+  δ%=0p1  Covertype: beats ['HAT (+0.0254)', 'KNN (+0.0620)', 'NV (+0.1003)', 'OzaBag (+0.0212)']  |  n_replayed=48903
+  δ%=0p1  CreditCard: beats ['HAT (+0.0027)', 'KNN (+0.4385)', 'OzaBag (+0.0103)']  |  n_replayed=157269
+  δ%=0p1  Elec: beats ['HAT (+0.0307)', 'KNN (+0.1115)', 'NV (+0.1259)', 'OzaBag (+0.0169)']  |  n_replayed=48202
+  δ%=0p1  Insects: beats ['ARF (+0.0034)', 'HAT (+0.0299)', 'KNN (+0.0284)', 'NV (+0.0670)', 'SWT (+0.0043)', 'OzaBag (+0.0427)']  |  n_replayed=490871
+  δ%=0p1  KDDCup: beats ['ARF (+0.0000)', 'HAT (+0.0099)', 'KNN (+0.0041)', 'NV (+0.0271)', 'SWT (+0.0002)', 'OzaBag (+0.0000)']  |  n_replayed=1255
+  δ%=0p1  PAKDD: beats ['ARF (+0.1744)', 'HAT (+0.1665)', 'KNN (+0.0757)', 'SWT (+0.1789)', 'OzaBag (+0.2074)']  |  n_replayed=49798
+  δ%=0p5  Covertype: beats ['HAT (+0.0254)', 'KNN (+0.0620)', 'NV (+0.1003)', 'OzaBag (+0.0212)']  |  n_replayed=48903
+  δ%=0p5  CreditCard: beats ['HAT (+0.0027)', 'KNN (+0.4385)', 'OzaBag (+0.0103)']  |  n_replayed=157269
+  δ%=0p5  Elec: beats ['HAT (+0.0258)', 'KNN (+0.1049)', 'NV (+0.1158)', 'OzaBag (+0.0110)']  |  n_replayed=48202
+  δ%=0p5  Insects: beats ['ARF (+0.0034)', 'HAT (+0.0299)', 'KNN (+0.0284)', 'NV (+0.0670)', 'SWT (+0.0040)', 'OzaBag (+0.0427)']  |  n_replayed=490871
+  δ%=0p5  KDDCup: beats ['ARF (+0.0000)', 'HAT (+0.0099)', 'KNN (+0.0041)', 'NV (+0.0271)', 'SWT (+0.0002)', 'OzaBag (+0.0000)']  |  n_replayed=1255
+  δ%=0p5  PAKDD: beats ['ARF (+0.1796)', 'HAT (+0.1700)', 'KNN (+0.0640)', 'SWT (+0.1818)', 'OzaBag (+0.2168)']  |  n_replayed=49798
+  δ%=1p0  Covertype: beats ['HAT (+0.0254)', 'KNN (+0.0620)', 'NV (+0.1003)', 'OzaBag (+0.0212)']  |  n_replayed=48903
+  δ%=1p0  CreditCard: beats ['HAT (+0.0027)', 'KNN (+0.4385)', 'OzaBag (+0.0103)']  |  n_replayed=157269
+  δ%=1p0  Elec: beats ['HAT (+0.0258)', 'KNN (+0.1049)', 'NV (+0.1158)', 'OzaBag (+0.0110)']  |  n_replayed=48202
+  δ%=1p0  Insects: beats ['ARF (+0.0034)', 'HAT (+0.0299)', 'KNN (+0.0284)', 'NV (+0.0670)', 'SWT (+0.0036)', 'OzaBag (+0.0427)']  |  n_replayed=490871
+  δ%=1p0  KDDCup: beats ['ARF (+0.0000)', 'HAT (+0.0099)', 'KNN (+0.0041)', 'NV (+0.0271)', 'SWT (+0.0002)', 'OzaBag (+0.0000)']  |  n_replayed=1255
+  δ%=1p0  PAKDD: beats ['ARF (+0.1796)', 'HAT (+0.1700)', 'KNN (+0.0640)', 'SWT (+0.1818)', 'OzaBag (+0.2168)']  |  n_replayed=49798
+
+[RB]
+--------------------------------------------------------------------------------
+  δ%=0p1  Covertype: beats ['NV (+0.0296)']  |  n_replayed=0
+  δ%=0p1  CreditCard: beats ['KNN (+0.4151)']  |  n_replayed=0
+  δ%=0p1  Elec: beats none — deficits ['ARF (-0.1337)', 'HAT (-0.0954)', 'KNN (-0.0147)', 'NV (-0.0003)', 'SWT (-0.1362)', 'OzaBag (-0.1093)']  |  n_replayed=0
+  δ%=0p1  Insects: beats ['NV (+0.0070)']  |  n_replayed=0
+  δ%=0p1  KDDCup: beats ['HAT (+0.0086)', 'KNN (+0.0029)', 'NV (+0.0259)']  |  n_replayed=0
+  δ%=0p1  PAKDD: beats ['ARF (+0.0320)', 'HAT (+0.0242)', 'SWT (+0.0365)', 'OzaBag (+0.0651)']  |  n_replayed=0
+  δ%=0p5  Covertype: beats ['NV (+0.0296)']  |  n_replayed=0
+  δ%=0p5  CreditCard: beats ['KNN (+0.4151)']  |  n_replayed=0
+  δ%=0p5  Elec: beats none — deficits ['ARF (-0.1312)', 'HAT (-0.0997)', 'KNN (-0.0206)', 'NV (-0.0098)', 'SWT (-0.1305)', 'OzaBag (-0.1145)']  |  n_replayed=0
+  δ%=0p5  Insects: beats ['NV (+0.0070)']  |  n_replayed=0
+  δ%=0p5  KDDCup: beats ['HAT (+0.0086)', 'KNN (+0.0029)', 'NV (+0.0259)']  |  n_replayed=0
+  δ%=0p5  PAKDD: beats ['ARF (+0.0326)', 'HAT (+0.0229)', 'SWT (+0.0348)', 'OzaBag (+0.0698)']  |  n_replayed=0
+  δ%=1p0  Covertype: beats ['NV (+0.0296)']  |  n_replayed=0
+  δ%=1p0  CreditCard: beats ['KNN (+0.4151)']  |  n_replayed=0
+  δ%=1p0  Elec: beats none — deficits ['ARF (-0.1312)', 'HAT (-0.0997)', 'KNN (-0.0206)', 'NV (-0.0098)', 'SWT (-0.1306)', 'OzaBag (-0.1145)']  |  n_replayed=0
+  δ%=1p0  Insects: beats ['NV (+0.0070)']  |  n_replayed=0
+  δ%=1p0  KDDCup: beats ['HAT (+0.0086)', 'KNN (+0.0029)', 'NV (+0.0259)']  |  n_replayed=0
+  δ%=1p0  PAKDD: beats ['ARF (+0.0326)', 'HAT (+0.0229)', 'SWT (+0.0348)', 'OzaBag (+0.0698)']  |  n_replayed=0
+
+[OOB]
+--------------------------------------------------------------------------------
+  δ%=0p1  Covertype: beats ['ARF (+0.0257)', 'HAT (+0.0523)', 'KNN (+0.0890)', 'NV (+0.1272)', 'SWT (+0.0241)', 'OzaBag (+0.0481)']  |  n_replayed=5884187
+  δ%=0p1  CreditCard: beats ['ARF (+0.0273)', 'HAT (+0.0747)', 'KNN (+0.5104)', 'SWT (+0.0285)', 'OzaBag (+0.0822)']  |  n_replayed=2883332
+  δ%=0p1  Elec: beats ['HAT (+0.0184)', 'KNN (+0.0991)', 'NV (+0.1135)', 'OzaBag (+0.0045)']  |  n_replayed=800664
+  δ%=0p1  Insects: beats ['HAT (+0.0135)', 'KNN (+0.0120)', 'NV (+0.0506)', 'OzaBag (+0.0263)']  |  n_replayed=6066328
+  δ%=0p1  KDDCup: beats ['ARF (+0.0001)', 'HAT (+0.0099)', 'KNN (+0.0042)', 'NV (+0.0272)', 'SWT (+0.0003)', 'OzaBag (+0.0001)']  |  n_replayed=4973775
+  δ%=0p1  PAKDD: beats ['ARF (+0.5600)', 'HAT (+0.5522)', 'KNN (+0.4614)', 'NV (+0.0292)', 'SWT (+0.5645)', 'OzaBag (+0.5931)']  |  n_replayed=790180
+  δ%=0p5  Covertype: beats ['ARF (+0.0257)', 'HAT (+0.0523)', 'KNN (+0.0890)', 'NV (+0.1272)', 'SWT (+0.0222)', 'OzaBag (+0.0481)']  |  n_replayed=5884187
+  δ%=0p5  CreditCard: beats ['ARF (+0.0273)', 'HAT (+0.0747)', 'KNN (+0.5104)', 'SWT (+0.0297)', 'OzaBag (+0.0822)']  |  n_replayed=2883332
+  δ%=0p5  Elec: beats ['HAT (+0.0206)', 'KNN (+0.0997)', 'NV (+0.1106)', 'OzaBag (+0.0058)']  |  n_replayed=800664
+  δ%=0p5  Insects: beats ['HAT (+0.0135)', 'KNN (+0.0120)', 'NV (+0.0506)', 'OzaBag (+0.0263)']  |  n_replayed=6066328
+  δ%=0p5  KDDCup: beats ['ARF (+0.0001)', 'HAT (+0.0099)', 'KNN (+0.0042)', 'NV (+0.0272)', 'SWT (+0.0003)', 'OzaBag (+0.0001)']  |  n_replayed=4973775
+  δ%=0p5  PAKDD: beats ['ARF (+0.5606)', 'HAT (+0.5509)', 'KNN (+0.4449)', 'NV (+0.0328)', 'SWT (+0.5628)', 'OzaBag (+0.5978)']  |  n_replayed=790180
+  δ%=1p0  Covertype: beats ['ARF (+0.0257)', 'HAT (+0.0523)', 'KNN (+0.0890)', 'NV (+0.1272)', 'SWT (+0.0220)', 'OzaBag (+0.0481)']  |  n_replayed=5884187
+  δ%=1p0  CreditCard: beats ['ARF (+0.0273)', 'HAT (+0.0747)', 'KNN (+0.5104)', 'SWT (+0.0297)', 'OzaBag (+0.0822)']  |  n_replayed=2883332
+  δ%=1p0  Elec: beats ['HAT (+0.0206)', 'KNN (+0.0997)', 'NV (+0.1106)', 'OzaBag (+0.0058)']  |  n_replayed=800664
+  δ%=1p0  Insects: beats ['HAT (+0.0135)', 'KNN (+0.0120)', 'NV (+0.0506)', 'OzaBag (+0.0263)']  |  n_replayed=6066328
+  δ%=1p0  KDDCup: beats ['ARF (+0.0001)', 'HAT (+0.0099)', 'KNN (+0.0042)', 'NV (+0.0272)', 'SWT (+0.0003)', 'OzaBag (+0.0001)']  |  n_replayed=4973775
+  δ%=1p0  PAKDD: beats ['ARF (+0.5606)', 'HAT (+0.5509)', 'KNN (+0.4449)', 'NV (+0.0328)', 'SWT (+0.5628)', 'OzaBag (+0.5978)']  |  n_replayed=790180
+
+[UOB]
+--------------------------------------------------------------------------------
+  δ%=0p1  Covertype: beats ['HAT (+0.0042)', 'KNN (+0.0408)', 'NV (+0.0791)']  |  n_replayed=5805512
+  δ%=0p1  CreditCard: beats ['ARF (+0.0615)', 'HAT (+0.1089)', 'KNN (+0.5446)', 'NV (+0.0056)', 'SWT (+0.0627)', 'OzaBag (+0.1165)']  |  n_replayed=71974
+  δ%=0p1  Elec: beats ['HAT (+0.0134)', 'KNN (+0.0941)', 'NV (+0.1085)']  |  n_replayed=451872
+  δ%=0p1  Insects: beats ['NV (+0.0284)', 'OzaBag (+0.0042)']  |  n_replayed=3378849
+  δ%=0p1  KDDCup: beats ['HAT (+0.0035)', 'NV (+0.0208)']  |  n_replayed=4359958
+  δ%=0p1  PAKDD: beats ['ARF (+0.4715)', 'HAT (+0.4637)', 'KNN (+0.3729)', 'SWT (+0.4760)', 'OzaBag (+0.5046)']  |  n_replayed=169840
+  δ%=0p5  Covertype: beats ['HAT (+0.0042)', 'KNN (+0.0408)', 'NV (+0.0791)']  |  n_replayed=5805512
+  δ%=0p5  CreditCard: beats ['ARF (+0.0615)', 'HAT (+0.1089)', 'KNN (+0.5446)', 'NV (+0.0056)', 'SWT (+0.0639)', 'OzaBag (+0.1165)']  |  n_replayed=71974
+  δ%=0p5  Elec: beats ['HAT (+0.0138)', 'KNN (+0.0929)', 'NV (+0.1038)']  |  n_replayed=451872
+  δ%=0p5  Insects: beats ['NV (+0.0284)', 'OzaBag (+0.0042)']  |  n_replayed=3378849
+  δ%=0p5  KDDCup: beats ['HAT (+0.0035)', 'NV (+0.0208)']  |  n_replayed=4359958
+  δ%=0p5  PAKDD: beats ['ARF (+0.4681)', 'HAT (+0.4584)', 'KNN (+0.3524)', 'SWT (+0.4703)', 'OzaBag (+0.5053)']  |  n_replayed=169840
+  δ%=1p0  Covertype: beats ['HAT (+0.0042)', 'KNN (+0.0408)', 'NV (+0.0791)']  |  n_replayed=5805512
+  δ%=1p0  CreditCard: beats ['ARF (+0.0615)', 'HAT (+0.1089)', 'KNN (+0.5446)', 'NV (+0.0056)', 'SWT (+0.0639)', 'OzaBag (+0.1165)']  |  n_replayed=71974
+  δ%=1p0  Elec: beats ['HAT (+0.0138)', 'KNN (+0.0929)', 'NV (+0.1038)']  |  n_replayed=451872
+  δ%=1p0  Insects: beats ['NV (+0.0284)', 'OzaBag (+0.0042)']  |  n_replayed=3378849
+  δ%=1p0  KDDCup: beats ['HAT (+0.0035)', 'NV (+0.0208)']  |  n_replayed=4359958
+  δ%=1p0  PAKDD: beats ['ARF (+0.4681)', 'HAT (+0.4584)', 'KNN (+0.3524)', 'SWT (+0.4703)', 'OzaBag (+0.5053)']  |  n_replayed=169840
+
+[VFCSMOTE_ARF]
+--------------------------------------------------------------------------------
+  δ%=0p1  Covertype: beats ['HAT (+0.0003)', 'KNN (+0.0369)', 'NV (+0.0752)']  |  n_replayed=479758
+  δ%=0p1  CreditCard: beats ['HAT (+0.0474)', 'KNN (+0.4831)', 'SWT (+0.0012)', 'OzaBag (+0.0550)']  |  n_replayed=283955
+  δ%=0p1  Elec: beats ['HAT (+0.0228)', 'KNN (+0.1036)', 'NV (+0.1180)', 'OzaBag (+0.0090)']  |  n_replayed=37682
+  δ%=0p1  Insects: beats ['ARF (+0.0039)', 'HAT (+0.0304)', 'KNN (+0.0290)', 'NV (+0.0675)', 'SWT (+0.0048)', 'OzaBag (+0.0433)']  |  n_replayed=468609
+  δ%=0p1  KDDCup: beats ['HAT (+0.0069)', 'KNN (+0.0012)', 'NV (+0.0242)']  |  n_replayed=793289
+  δ%=0p1  PAKDD: beats ['ARF (+0.0382)', 'HAT (+0.0303)', 'SWT (+0.0427)', 'OzaBag (+0.0712)']  |  n_replayed=59654
+  δ%=0p5  Covertype: beats ['KNN (+0.0281)', 'NV (+0.0664)']  |  n_replayed=482774
+  δ%=0p5  CreditCard: beats ['ARF (+0.0012)', 'HAT (+0.0486)', 'KNN (+0.4843)', 'SWT (+0.0036)', 'OzaBag (+0.0562)']  |  n_replayed=283955
+  δ%=0p5  Elec: beats ['HAT (+0.0207)', 'KNN (+0.0998)', 'NV (+0.1106)', 'OzaBag (+0.0059)']  |  n_replayed=37682
+  δ%=0p5  Insects: beats ['ARF (+0.0039)', 'HAT (+0.0303)', 'KNN (+0.0289)', 'NV (+0.0675)', 'SWT (+0.0044)', 'OzaBag (+0.0432)']  |  n_replayed=468781
+  δ%=0p5  KDDCup: beats ['HAT (+0.0073)', 'KNN (+0.0016)', 'NV (+0.0246)']  |  n_replayed=797709
+  δ%=0p5  PAKDD: beats ['ARF (+0.0280)', 'HAT (+0.0184)', 'SWT (+0.0302)', 'OzaBag (+0.0652)']  |  n_replayed=60548
+  δ%=1p0  Covertype: beats ['KNN (+0.0275)', 'NV (+0.0658)']  |  n_replayed=302116
+  δ%=1p0  CreditCard: beats ['HAT (+0.0377)', 'KNN (+0.4734)', 'OzaBag (+0.0452)']  |  n_replayed=283955
+  δ%=1p0  Elec: beats ['HAT (+0.0199)', 'KNN (+0.0990)', 'NV (+0.1099)', 'OzaBag (+0.0052)']  |  n_replayed=37682
+  δ%=1p0  Insects: beats ['ARF (+0.0038)', 'HAT (+0.0303)', 'KNN (+0.0288)', 'NV (+0.0674)', 'SWT (+0.0040)', 'OzaBag (+0.0431)']  |  n_replayed=467659
+  δ%=1p0  KDDCup: beats ['HAT (+0.0069)', 'KNN (+0.0012)', 'NV (+0.0242)']  |  n_replayed=802485
+  δ%=1p0  PAKDD: beats ['ARF (+0.0443)', 'HAT (+0.0347)', 'SWT (+0.0465)', 'OzaBag (+0.0815)']  |  n_replayed=59378
+
+[VFCSMOTE_HAT]
+--------------------------------------------------------------------------------
+  δ%=0p1  Covertype: beats none — deficits ['ARF (-0.1049)', 'HAT (-0.0783)', 'KNN (-0.0416)', 'NV (-0.0034)', 'SWT (-0.1065)', 'OzaBag (-0.0825)']  |  n_replayed=472867
+  δ%=0p1  CreditCard: beats ['KNN (+0.4004)']  |  n_replayed=271043
+  δ%=0p1  Elec: beats ['KNN (+0.0343)', 'NV (+0.0487)']  |  n_replayed=40144
+  δ%=0p1  Insects: beats ['HAT (+0.0006)', 'NV (+0.0378)', 'OzaBag (+0.0135)']  |  n_replayed=470915
+  δ%=0p1  KDDCup: beats ['NV (+0.0093)']  |  n_replayed=837437
+  δ%=0p1  PAKDD: beats ['ARF (+0.1012)', 'HAT (+0.0934)', 'KNN (+0.0026)', 'SWT (+0.1058)', 'OzaBag (+0.1343)']  |  n_replayed=48884
+  δ%=0p5  Covertype: beats ['NV (+0.0051)']  |  n_replayed=472867
+  δ%=0p5  CreditCard: beats ['KNN (+0.4004)']  |  n_replayed=271043
+  δ%=0p5  Elec: beats ['KNN (+0.0315)', 'NV (+0.0424)']  |  n_replayed=40286
+  δ%=0p5  Insects: beats ['HAT (+0.0041)', 'KNN (+0.0026)', 'NV (+0.0412)', 'OzaBag (+0.0169)']  |  n_replayed=474905
+  δ%=0p5  KDDCup: beats ['NV (+0.0100)']  |  n_replayed=822345
+  δ%=0p5  PAKDD: beats ['ARF (+0.1057)', 'HAT (+0.0960)', 'SWT (+0.1079)', 'OzaBag (+0.1428)']  |  n_replayed=61010
+  δ%=1p0  Covertype: beats ['NV (+0.0275)']  |  n_replayed=93071
+  δ%=1p0  CreditCard: beats ['KNN (+0.4004)']  |  n_replayed=271043
+  δ%=1p0  Elec: beats ['KNN (+0.0388)', 'NV (+0.0496)']  |  n_replayed=40144
+  δ%=1p0  Insects: beats ['HAT (+0.0020)', 'KNN (+0.0005)', 'NV (+0.0391)', 'OzaBag (+0.0149)']  |  n_replayed=482655
+  δ%=1p0  KDDCup: beats ['NV (+0.0117)']  |  n_replayed=775427
+  δ%=1p0  PAKDD: beats ['ARF (+0.1082)', 'HAT (+0.0985)', 'SWT (+0.1104)', 'OzaBag (+0.1453)']  |  n_replayed=54868
+
+[VFCSMOTE_KNN]
+--------------------------------------------------------------------------------
+  δ%=0p1  Covertype: beats ['NV (+0.0358)']  |  n_replayed=468416
+  δ%=0p1  CreditCard: beats ['KNN (+0.0722)']  |  n_replayed=283955
+  δ%=0p1  Elec: beats ['NV (+0.0046)']  |  n_replayed=42338
+  δ%=0p1  Insects: beats ['HAT (+0.0062)', 'KNN (+0.0048)', 'NV (+0.0433)', 'OzaBag (+0.0191)']  |  n_replayed=482279
+  δ%=0p1  KDDCup: beats ['HAT (+0.0012)', 'NV (+0.0185)']  |  n_replayed=854739
+  δ%=0p1  PAKDD: beats ['ARF (+0.1016)', 'HAT (+0.0937)', 'KNN (+0.0029)', 'SWT (+0.1061)', 'OzaBag (+0.1346)']  |  n_replayed=49396
+  δ%=0p5  Covertype: beats ['NV (+0.0358)']  |  n_replayed=468416
+  δ%=0p5  CreditCard: beats ['KNN (+0.0722)']  |  n_replayed=283955
+  δ%=0p5  Elec: beats ['NV (+0.0060)']  |  n_replayed=42274
+  δ%=0p5  Insects: beats ['HAT (+0.0067)', 'KNN (+0.0053)', 'NV (+0.0439)', 'OzaBag (+0.0196)']  |  n_replayed=482587
+  δ%=0p5  KDDCup: beats ['HAT (+0.0012)', 'NV (+0.0185)']  |  n_replayed=853195
+  δ%=0p5  PAKDD: beats ['ARF (+0.1031)', 'HAT (+0.0934)', 'SWT (+0.1052)', 'OzaBag (+0.1402)']  |  n_replayed=49396
+  δ%=1p0  Covertype: beats ['NV (+0.0354)']  |  n_replayed=468416
+  δ%=1p0  CreditCard: beats ['KNN (+0.0746)']  |  n_replayed=283955
+  δ%=1p0  Elec: beats ['NV (+0.0026)']  |  n_replayed=42300
+  δ%=1p0  Insects: beats ['HAT (+0.0063)', 'KNN (+0.0049)', 'NV (+0.0435)', 'OzaBag (+0.0192)']  |  n_replayed=481937
+  δ%=1p0  KDDCup: beats ['HAT (+0.0016)', 'NV (+0.0188)']  |  n_replayed=854739
+  δ%=1p0  PAKDD: beats ['ARF (+0.1027)', 'HAT (+0.0931)', 'SWT (+0.1049)', 'OzaBag (+0.1399)']  |  n_replayed=49396
+
+[VFCSMOTE_NV]
+--------------------------------------------------------------------------------
+  δ%=0p1  Covertype: beats none — deficits ['ARF (-0.1142)', 'HAT (-0.0876)', 'KNN (-0.0509)', 'NV (-0.0127)', 'SWT (-0.1158)', 'OzaBag (-0.0918)']  |  n_replayed=443756
+  δ%=0p1  CreditCard: beats ['ARF (+0.0116)', 'HAT (+0.0590)', 'KNN (+0.4947)', 'SWT (+0.0128)', 'OzaBag (+0.0666)']  |  n_replayed=0
+  δ%=0p1  Elec: beats ['KNN (+0.0181)', 'NV (+0.0325)']  |  n_replayed=39176
+  δ%=0p1  Insects: beats ['HAT (+0.0007)', 'NV (+0.0379)', 'OzaBag (+0.0136)']  |  n_replayed=483635
+  δ%=0p1  KDDCup: beats ['NV (+0.0088)']  |  n_replayed=831413
+  δ%=0p1  PAKDD: beats ['ARF (+0.4802)', 'HAT (+0.4723)', 'KNN (+0.3815)', 'SWT (+0.4847)', 'OzaBag (+0.5133)']  |  n_replayed=60138
+  δ%=0p5  Covertype: beats none — deficits ['ARF (-0.1220)', 'HAT (-0.0953)', 'KNN (-0.0587)', 'NV (-0.0204)', 'SWT (-0.1254)', 'OzaBag (-0.0996)']  |  n_replayed=443756
+  δ%=0p5  CreditCard: beats ['ARF (+0.0116)', 'HAT (+0.0590)', 'KNN (+0.4947)', 'SWT (+0.0140)', 'OzaBag (+0.0666)']  |  n_replayed=0
+  δ%=0p5  Elec: beats ['KNN (+0.0325)', 'NV (+0.0434)']  |  n_replayed=39236
+  δ%=0p5  Insects: beats ['HAT (+0.0006)', 'NV (+0.0378)', 'OzaBag (+0.0135)']  |  n_replayed=483699
+  δ%=0p5  KDDCup: beats ['NV (+0.0098)']  |  n_replayed=824365
+  δ%=0p5  PAKDD: beats ['ARF (+0.4942)', 'HAT (+0.4846)', 'KNN (+0.3786)', 'SWT (+0.4964)', 'OzaBag (+0.5314)']  |  n_replayed=74330
+  δ%=1p0  Covertype: beats none — deficits ['ARF (-0.1206)', 'HAT (-0.0939)', 'KNN (-0.0573)', 'NV (-0.0190)', 'SWT (-0.1242)', 'OzaBag (-0.0981)']  |  n_replayed=443756
+  δ%=1p0  CreditCard: beats ['ARF (+0.0116)', 'HAT (+0.0590)', 'KNN (+0.4947)', 'SWT (+0.0140)', 'OzaBag (+0.0666)']  |  n_replayed=0
+  δ%=1p0  Elec: beats ['KNN (+0.0349)', 'NV (+0.0457)']  |  n_replayed=39092
+  δ%=1p0  Insects: beats ['HAT (+0.0009)', 'NV (+0.0380)', 'OzaBag (+0.0138)']  |  n_replayed=483709
+  δ%=1p0  KDDCup: beats ['NV (+0.0097)']  |  n_replayed=780141
+  δ%=1p0  PAKDD: beats ['ARF (+0.4763)', 'HAT (+0.4667)', 'KNN (+0.3606)', 'SWT (+0.4785)', 'OzaBag (+0.5135)']  |  n_replayed=60246
+
+[VFCSMOTE_SWT]
+--------------------------------------------------------------------------------
+  δ%=0p1  Covertype: beats ['KNN (+0.0354)', 'NV (+0.0736)']  |  n_replayed=479238
+  δ%=0p1  CreditCard: beats ['ARF (+0.0048)', 'HAT (+0.0522)', 'KNN (+0.4879)', 'SWT (+0.0060)', 'OzaBag (+0.0598)']  |  n_replayed=283955
+  δ%=0p1  Elec: beats ['HAT (+0.0267)', 'KNN (+0.1075)', 'NV (+0.1219)', 'OzaBag (+0.0128)']  |  n_replayed=42354
+  δ%=0p1  Insects: beats ['ARF (+0.0037)', 'HAT (+0.0301)', 'KNN (+0.0287)', 'NV (+0.0673)', 'SWT (+0.0045)', 'OzaBag (+0.0430)']  |  n_replayed=492727
+  δ%=0p1  KDDCup: beats ['HAT (+0.0076)', 'KNN (+0.0019)', 'NV (+0.0249)']  |  n_replayed=856819
+  δ%=0p1  PAKDD: beats ['ARF (+0.0581)', 'HAT (+0.0502)', 'SWT (+0.0626)', 'OzaBag (+0.0911)']  |  n_replayed=64614
+  δ%=0p5  Covertype: beats ['KNN (+0.0035)', 'NV (+0.0418)']  |  n_replayed=479958
+  δ%=0p5  CreditCard: beats ['HAT (+0.0438)', 'KNN (+0.4795)', 'OzaBag (+0.0513)']  |  n_replayed=283955
+  δ%=0p5  Elec: beats ['HAT (+0.0197)', 'KNN (+0.0988)', 'NV (+0.1096)', 'OzaBag (+0.0049)']  |  n_replayed=41730
+  δ%=0p5  Insects: beats ['ARF (+0.0028)', 'HAT (+0.0292)', 'KNN (+0.0278)', 'NV (+0.0664)', 'SWT (+0.0034)', 'OzaBag (+0.0421)']  |  n_replayed=475205
+  δ%=0p5  KDDCup: beats ['HAT (+0.0076)', 'KNN (+0.0019)', 'NV (+0.0249)']  |  n_replayed=795751
+  δ%=0p5  PAKDD: beats ['ARF (+0.0826)', 'HAT (+0.0729)', 'SWT (+0.0848)', 'OzaBag (+0.1198)']  |  n_replayed=66650
+  δ%=1p0  Covertype: beats ['KNN (+0.0332)', 'NV (+0.0715)']  |  n_replayed=545752
+  δ%=1p0  CreditCard: beats ['HAT (+0.0425)', 'KNN (+0.4783)', 'OzaBag (+0.0501)']  |  n_replayed=283955
+  δ%=1p0  Elec: beats ['HAT (+0.0240)', 'KNN (+0.1031)', 'NV (+0.1139)', 'OzaBag (+0.0092)']  |  n_replayed=42222
+  δ%=1p0  Insects: beats ['ARF (+0.0030)', 'HAT (+0.0295)', 'KNN (+0.0280)', 'NV (+0.0666)', 'SWT (+0.0032)', 'OzaBag (+0.0424)']  |  n_replayed=468565
+  δ%=1p0  KDDCup: beats ['HAT (+0.0078)', 'KNN (+0.0021)', 'NV (+0.0251)']  |  n_replayed=750701
+  δ%=1p0  PAKDD: beats ['ARF (+0.0640)', 'HAT (+0.0544)', 'SWT (+0.0662)', 'OzaBag (+0.1012)']  |  n_replayed=63236
+
+==============================================================================================================
+INTERPRETATION NOTES
+==============================================================================================================
+
+  * "Beats" means strictly greater refined Gmean than the bare learner on
+    the same dataset × δ% cell. Δ values in parentheses are the margin.
+  * n_replayed is read directly from the replayStats CSVs; the value is the
+    cumulative count of replayed / synthesised instances reported by the
+    learner over the run. Lower is better (less overhead).
+  * Use this section to find oversamplers that match the bare-learner-
+    beating behaviour of OOB / VFCSMOTE at a lower processing cost.
+  * datasets use the parquet naming convention (commas, e.g. seaG_1,9);
+    replayStats CSV filenames use underscores (e.g. seaG_1_9). The script
+    normalises both for matching.
