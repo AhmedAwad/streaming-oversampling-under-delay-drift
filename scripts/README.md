@@ -40,6 +40,16 @@ self-contained and can be run from their own directory.
 | `validate_delay_analysis_outputs.py` | End-to-end validation driver. Checks report existence/contents, Parquet pair counts, plot artifacts, and dedup invariants for both tracks. |
 | `sync_arrival_files.py` | Utility. Copies missing arrival CSV files into the refined folder based on the presence of `__refined.csv` counterparts. Supports dry-run mode. |
 
+> ⚠️ **`delay_effect_per_stream_v2.py` clears its output folder on every run.**
+> `main()` calls `shutil.rmtree(OUTPUT_DIR)` before writing, and `OUTPUT_DIR`
+> depends only on `TRACK` (`results/figures/<track>/delay_effect/`) — **not** on
+> `METRIC_SOURCE`. So running it for `METRIC_SOURCE = "arrival"` and then `"delta"`
+> (or `"refined"`) under the same `TRACK` deletes the previous run's figures and CSV,
+> even though their filenames differ by source. To keep several sources side by side,
+> give each its own folder — e.g. `OUTPUT_DIR = RESULTS / "figures" / TRACK /
+> "delay_effect" / METRIC_SOURCE` — or move the outputs out between runs. Different
+> `TRACK` values are safe (they already write to separate subfolders).
+
 ---
 
 ## `synthetic/` — standalone synthetic-stream analysis

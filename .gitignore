@@ -44,6 +44,10 @@ data/raw/
 data/parquet/
 data/csv/
 
+# Exception: the paper's result parquet under results/ ARE tracked
+# (overrides the global *.parquet rule above).
+!results/**/*.parquet
+
 # OS
 .DS_Store
 Thumbs.db

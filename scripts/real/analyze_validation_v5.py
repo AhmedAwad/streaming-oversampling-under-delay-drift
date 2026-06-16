@@ -52,7 +52,11 @@ warnings.filterwarnings("ignore")
 
 # ── Configuration ─────────────────────────────────────────────────────────────
 
-RESULTS_ROOT = Path("C:/Work/BUiD/VFC-SMOTE/results_real_v2")
+# Repo-anchored paths (independent of where python is launched)
+REPO_ROOT    = Path(__file__).resolve().parents[2]
+RESULTS      = REPO_ROOT / "results"
+
+RESULTS_ROOT = RESULTS / "results_real_v2"
 ANALYSIS_DIR = RESULTS_ROOT / "analysis_combined"
 ANALYSIS_DIR.mkdir(parents=True, exist_ok=True)
 

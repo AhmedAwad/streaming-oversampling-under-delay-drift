@@ -23,9 +23,13 @@ plt.rcParams['figure.figsize'] = (12, 8)
 # Configuration
 # ============================================================================
 
-DATA_DIR = Path("C:/Work/BUiD/VFC-SMOTE/results_reevaluation_rho_1/")
-OUTPUT_DIR = Path("C:/Work/BUiD/VFC-SMOTE/analysis_reevaluation_rho_1/")
-OUTPUT_DIR.mkdir(exist_ok=True)
+# Repo-anchored paths (independent of where python is launched)
+REPO_ROOT = Path(__file__).resolve().parents[2]
+RESULTS   = REPO_ROOT / "results"
+
+DATA_DIR = RESULTS / "results_reevaluation_rho_1"
+OUTPUT_DIR = RESULTS / "figures" / "reevaluation_rho_1"
+OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
 
 # Files to analyze (modify these paths as needed)
 FILES = {

@@ -25,10 +25,10 @@ import pyarrow.parquet as pq
 # ─── CONFIG ──────────────────────────────────────────────────────────────────
 
 # Root directory to scan (recursively) for CSV files.
-ROOT_DIR = "E:/Work/BUiD/VFC-SMOTE/results_real_reevaluation_new_dataset"
-ROOT_DIR = "F:/Work/BUiD/VFC-SMOTE/results_real_v3_replay_new_datasets_CSMOTE_INSECT"
-ROOT_DIR = "F:/Work/BUiD/VFC-SMOTE/results_real_delta_zero"
-ROOT_DIR = "F:/Work/BUiD/VFC-SMOTE/results_synth_rho_zero"
+# Default: scan the in-repo results/parquet tree. Override to scan any other folder.
+REPO_ROOT = Path(__file__).resolve().parents[2]
+ROOT_DIR = str(REPO_ROOT / "results" / "parquet")
+# e.g. ROOT_DIR = "F:/Work/BUiD/VFC-SMOTE/results_synth_rho_zero"
 # Compression codec: "zstd" (best size), "snappy" (fastest read), "gzip".
 COMPRESSION = "zstd"
 

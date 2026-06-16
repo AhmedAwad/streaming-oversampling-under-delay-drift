@@ -33,9 +33,13 @@ import re
 import csv
 from pathlib import Path
 
-GMEAN_INPUT    = Path(r"C:\Users\Ahmed Awad\OneDrive\Work\BUiD\Research\ECHO\Label delay study\from Anirudh\real_reevaluation_gmean_report.txt")
-OVERHEAD_INPUT = Path(r"C:\Users\Ahmed Awad\OneDrive\Work\BUiD\Research\ECHO\Label delay study\from Anirudh\real_oversampler_vs_bare_overhead_report.txt")
-OUTPUT         = Path("./rq4_cells.csv")
+# Repo-anchored paths (independent of where python is launched)
+REPO_ROOT      = Path(__file__).resolve().parents[2]
+TABLES         = REPO_ROOT / "results" / "tables" / "real"
+
+GMEAN_INPUT    = TABLES / "real_reevaluation_gmean_report.txt"
+OVERHEAD_INPUT = TABLES / "real_oversampler_vs_bare_overhead_report.txt"
+OUTPUT         = TABLES / "rq4_cells.csv"
 
 DATASETS = ["Covertype", "CreditCard", "Elec", "Insects", "KDDCup", "PAKDD"]
 

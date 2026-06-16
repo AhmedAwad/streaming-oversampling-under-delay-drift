@@ -31,8 +31,12 @@ import re
 import csv
 from pathlib import Path
 
-INPUT  = Path(r"C:\Users\Ahmed Awad\OneDrive\Work\BUiD\Research\ECHO\Label delay study\from Anirudh\real_reevaluation_gmean_report.txt")
-OUTPUT = Path("./rq3_cells.csv")
+# Repo-anchored paths (independent of where python is launched)
+REPO_ROOT = Path(__file__).resolve().parents[2]
+TABLES    = REPO_ROOT / "results" / "tables" / "real"
+
+INPUT  = TABLES / "real_reevaluation_gmean_report.txt"
+OUTPUT = TABLES / "rq3_cells.csv"
 
 # Report structure inside Q2:
 #   [OVER vs BASE]

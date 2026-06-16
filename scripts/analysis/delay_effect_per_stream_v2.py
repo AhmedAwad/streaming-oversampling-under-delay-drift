@@ -19,11 +19,15 @@ import numpy as np
 import pandas as pd
 import matplotlib.pyplot as plt
 
+# Repo-anchored paths (independent of where python is launched)
+REPO_ROOT = Path(__file__).resolve().parents[2]
+RESULTS   = REPO_ROOT / "results"
+
 # ── Configuration ─────────────────────────────────────────────────────────────
 
 TRACK         = "real"          # "synthetic" or "real"
 METRIC_SOURCE = "delta"        # "arrival" | "refined" | "delta" (refined - arrival)
-OUTPUT_DIR    = Path("delay_effect_figs")
+OUTPUT_DIR    = RESULTS / "figures" / TRACK / "delay_effect"
 
 # Learners to plot. Default = the 9 oversamplers ("all oversampling methods").
 # Uncomment the bare learners if you want them as baselines.
@@ -40,15 +44,14 @@ METRICS = ["gmean", "r0", "r1", "f1_0", "f1_1", "accuracy"]
 #    naming is taken directly from the Java runner and should be correct.
 
 if TRACK == "synthetic":
-    DATA_DIR = Path("C:/Users/Ahmed Awad/OneDrive/Work/BUiD/Research/ECHO/Label delay study/results_all_rhos_parquet")   # <-- set to your synthetic dir
-    # DATA_DIR = Path("C:\Users\Ahmed Awad\OneDrive\Work/BUiD/Research/ECHO/Label delay study/results_real_all_datasets_parquet")
+    DATA_DIR = RESULTS / "parquet" / "results_all_rhos_parquet"
     ENTITIES = ["P_y_x__cd__sea_1,9", "P_y_x__cd__sea_2,8", "P_y_x__cd__sea_3,7", 
                 "P_y_x__cd__seaG_1,9", "P_y_x__cd__seaG_2,8", "P_y_x__cd__seaG_3,7"]
     # delay values as (label_for_axis, tag_used_in_filename)
     DELAYS = [("0", "rho0p0"), ("0.25", "rho0p25"), ("1.0", "rho1p0"), ("2.0", "rho2p0")]
     XLABEL = r"$\rho$"
 elif TRACK == "real":
-    DATA_DIR = Path("C:/Users/Ahmed Awad/OneDrive/Work/BUiD/Research/ECHO/Label delay study/results_real_all_datasets_parquet")
+    DATA_DIR = RESULTS / "parquet" / "results_real_all_datasets_parquet"
     ENTITIES = ["Elec", "KDDCup", "PAKDD", "Covertype", "Insects", "CreditCard"]
     # tags match Java runner: deltaTag = ("delta" + delayPct*100 + "pct").replace(".","p")
     DELAYS = [("0", "delta0p0pct"), ("0.1%", "delta0p1pct"),

@@ -31,8 +31,12 @@ import statistics
 from pathlib import Path
 from scipy.stats import wilcoxon
 
-INPUT  = Path("./rq3_cells.csv")
-OUTPUT = Path("./rq3_results.csv")
+# Repo-anchored paths (independent of where python is launched)
+REPO_ROOT = Path(__file__).resolve().parents[2]
+TABLES    = REPO_ROOT / "results" / "tables" / "real"
+
+INPUT  = TABLES / "rq3_cells.csv"
+OUTPUT = TABLES / "rq3_results.csv"
 ALPHA  = 0.05
 
 def analyze():

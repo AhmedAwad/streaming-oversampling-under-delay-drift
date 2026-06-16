@@ -22,10 +22,14 @@ import pandas as pd
 
 # ── Configuration ─────────────────────────────────────────────────────────────
 
-PARQUET_DIR = Path("C:/Users/Ahmed Awad/OneDrive/Work/BUiD/Research/ECHO/Label delay study/results_real_all_datasets_parquet")
-REPLAY_DIR  = Path("C:/Users/Ahmed Awad/OneDrive/Work/BUiD/Research/ECHO/Label delay study/results_replay_stats_real")
-OUTPUT_TXT  = Path("per_dataset_pareto.txt")
-OUTPUT_CSV  = Path("per_dataset_pareto.csv")
+# Repo-anchored paths (independent of where python is launched)
+REPO_ROOT   = Path(__file__).resolve().parents[2]
+RESULTS     = REPO_ROOT / "results"
+
+PARQUET_DIR = RESULTS / "parquet" / "results_real_all_datasets_parquet"
+REPLAY_DIR  = RESULTS / "parquet" / "results_replay_stats_real"
+OUTPUT_TXT  = RESULTS / "tables" / "real" / "per_dataset_pareto.txt"
+OUTPUT_CSV  = RESULTS / "tables" / "real" / "per_dataset_pareto.csv"
 
 DATASETS = ["Elec", "KDDCup", "PAKDD", "Covertype", "Insects", "CreditCard"]
 LEARNERS = [
