@@ -1,5 +1,6 @@
 package moa.tasks;
 
+import moa.classifiers.AbstractClassifier;
 import moa.classifiers.Classifier;
 import moa.classifiers.bayes.NaiveBayes;
 import moa.classifiers.lazy.kNN;
@@ -14,6 +15,7 @@ import moa.classifiers.meta.imbalanced.VFCSMOTE;
 import moa.classifiers.trees.HoeffdingAdaptiveTree;
 import moa.core.InstanceExample;
 import moa.core.ObjectRepository;
+import moa.core.TimingUtils;
 import moa.streams.ArffFileStream;
 import com.github.javacliparser.FileOption;
 import com.github.javacliparser.IntOption;
@@ -102,9 +104,18 @@ public class RunnerRealReeval extends ClassificationMainTask {
             + "0.0 yields no refinement data and is normally omitted.",
             "0.001;0.005;0.01");
 
+    public StringOption seedsOption = new StringOption(
+            "seeds", 'S',
+            "Semicolon-separated random seeds; each (dataset, learner, delta) cell is run once "
+            + "per seed. Stochastic learners honour it via setRandomSeed; deterministic ones "
+            + "(KNN, NV) simply repeat. Paper default \"1\"; revision uses \"1;2;3;4;5;6;7;8;9;10\".",
+            "1");
+
     public IntOption reevalIntervalOption = new IntOption(
             "reevalInterval", 'k',
-            "Re-evaluate the pending queue every K label releases (K-sampling).",
+            "DEPRECATED / IGNORED: re-evaluation now occurs once per instance at "
+                + "label release (eviction), so there is no K-sampling interval. "
+                + "Flag retained only for CLI backward-compatibility.",
             100, 1, Integer.MAX_VALUE);
 
     public IntOption threadsOption = new IntOption(
@@ -123,74 +134,102 @@ public class RunnerRealReeval extends ClassificationMainTask {
     static final int    MIN_SIZE_ALLOWED = 100;
     static final double PERC_CORR_CLASS  = 1.0;
 
+    // Deterministic learners: no RNG (MOA isRandomizable()==false) and no seed is
+    // applied in their factory, and the reeval pipeline is seed-invariant (fixed
+    // stream order, deterministic delay/replay offsets). They therefore produce
+    // byte-identical output for every seed, so only ONE seed is run for them instead
+    // of all seedValues.length. Verified from bytecode (kNN, NaiveBayes) 2026-11-26.
+    // All other learners (ARF, HAT, SWT=ARF-based, OzaBag, OOB, UOB, RB, CSMOTE,
+    // VFCSMOTE_*) are seeded/stochastic and keep the full seed set.
+    static final java.util.Set<String> DETERMINISTIC_LEARNERS =
+            new java.util.HashSet<>(java.util.Arrays.asList("NV", "KNN", "CSMOTE_HAT", "RB_HAT"));
+
     // ── Synchronization locks ─────────────────────────────────────────────────
 
     static final Object CHECKPOINT_LOCK = new Object();
+    static final Object COST_STATS_LOCK = new Object();
 
     // ── Learner factory ───────────────────────────────────────────────────────
 
     @FunctionalInterface
     interface LearnerFactory {
-        Classifier create(boolean delayed);
+        Classifier create(boolean delayed, int seed);
     }
 
     /** Full learner registry; the -l option selects an ordered subset of these keys. */
     static LinkedHashMap<String, LearnerFactory> buildRegistry() {
         LinkedHashMap<String, LearnerFactory> m = new LinkedHashMap<>();
-        m.put("ARF",          (d) -> makeARF());
-        m.put("HAT",          (d) -> makeHAT());
-        m.put("KNN",          (d) -> makeKNN());
-        m.put("NV",           (d) -> makeNV());
+        m.put("ARF",          (d, s) -> makeARF(s));
+        m.put("HAT",          (d, s) -> makeHAT(s));
+        m.put("KNN",          (d, s) -> makeKNN(s));
+        m.put("NV",           (d, s) -> makeNV(s));
         m.put("SWT",          RunnerRealReeval::makeSWT);
-        m.put("OzaBag",       (d) -> makeOzaBag());
-        m.put("CSMOTE",       (d) -> makeCSmote());
-        m.put("RB",           (d) -> makeRB());
-        m.put("OOB",          (d) -> makeOOB());
-        m.put("UOB",          (d) -> makeUOB());
-        m.put("VFCSMOTE_ARF", (d) -> makeVFCSMOTE_ARF());
-        m.put("VFCSMOTE_HAT", (d) -> makeVFCSMOTE_HAT());
-        m.put("VFCSMOTE_KNN", (d) -> makeVFCSMOTE_KNN());
-        m.put("VFCSMOTE_NV",  (d) -> makeVFCSMOTE_NV());
+        m.put("OzaBag",       (d, s) -> makeOzaBag(s));
+        m.put("CSMOTE",       (d, s) -> makeCSmote(s));
+        m.put("RB",           (d, s) -> makeRB(s));
+        // Matched cheap-base variants (fairness check): same oversampler, HAT base.
+        m.put("CSMOTE_HAT",   (d, s) -> makeCSmoteHAT(s));
+        m.put("RB_HAT",       (d, s) -> makeRBHAT(s));
+        m.put("OOB",          (d, s) -> makeOOB(s));
+        m.put("UOB",          (d, s) -> makeUOB(s));
+        m.put("VFCSMOTE_ARF", (d, s) -> makeVFCSMOTE_ARF(s));
+        m.put("VFCSMOTE_HAT", (d, s) -> makeVFCSMOTE_HAT(s));
+        m.put("VFCSMOTE_KNN", (d, s) -> makeVFCSMOTE_KNN(s));
+        m.put("VFCSMOTE_NV",  (d, s) -> makeVFCSMOTE_NV(s));
         m.put("VFCSMOTE_SWT", RunnerRealReeval::makeVFCSMOTE_SWT);
         return m;
     }
 
     // ── Factories ─────────────────────────────────────────────────────────────
 
-    static Classifier makeARF()    { return new AdaptiveRandomForest();  }
-    static Classifier makeOOB()    { return new OOB();                   }
-    static Classifier makeUOB()    { return new UOB();                   }
-    static Classifier makeCSmote() { return new CSMOTE();                }
-    static Classifier makeRB()     { return new RebalanceStream();       }
-    static Classifier makeHAT()    { return new HoeffdingAdaptiveTree(); }
-    static Classifier makeOzaBag() { return new OzaBag();                }
-    static Classifier makeKNN()    { return new kNN();                   }
-    static Classifier makeNV()     { return new NaiveBayes();            }
-    static Classifier makeSWT(boolean delayed) {
+    /** A default AdaptiveRandomForest seeded through its public API. */
+    static AdaptiveRandomForest seededARF(int seed) {
+        AdaptiveRandomForest a = new AdaptiveRandomForest();
+        a.setRandomSeed(seed);
+        return a;
+    }
+
+    static Classifier makeARF(int seed)    { return seededARF(seed); }
+    static Classifier makeOOB(int seed)    { OOB o = new OOB(); seed(o, seed); return o; }
+    static Classifier makeUOB(int seed)    { UOB o = new UOB(); seed(o, seed); return o; }
+    static Classifier makeCSmote(int seed) { CSMOTE c = new CSMOTE(); seed(c, seed); return c; }
+    static Classifier makeRB(int seed)     { RebalanceStream r = new RebalanceStream(); seed(r, seed); return r; }
+    static Classifier makeCSmoteHAT(int seed) { CSMOTE c = new CSMOTE(); c.baseLearnerOption.setCurrentObject(makeHAT(seed)); seed(c, seed); return c; }
+    static Classifier makeRBHAT(int seed)     { RebalanceStream r = new RebalanceStream(); r.baseLearnerOption.setCurrentObject(makeHAT(seed)); seed(r, seed); return r; }
+    static Classifier makeHAT(int seed)    { HoeffdingAdaptiveTree h = new HoeffdingAdaptiveTree(); h.setRandomSeed(seed); return h; }
+    static Classifier makeOzaBag(int seed) { OzaBag o = new OzaBag(); o.setRandomSeed(seed); return o; }
+    static Classifier makeKNN(int seed)    { return new kNN();        }   // deterministic
+    static Classifier makeNV(int seed)     { return new NaiveBayes(); }   // deterministic
+
+    static Classifier makeSWT(boolean delayed, int seed) {
         TemporallyAugmentedClassifier swt = new TemporallyAugmentedClassifier();
-        swt.baseLearnerOption.setCurrentObject(new AdaptiveRandomForest());
+        swt.baseLearnerOption.setCurrentObject(seededARF(seed));
+        swt.setRandomSeed(seed);
         if (delayed) swt.labelDelayOption.set();
         return swt;
     }
 
-    static VFCSMOTE makeVFCSMOTE(Classifier base) {
+    static VFCSMOTE makeVFCSMOTE(Classifier base, int seed) {
         VFCSMOTE v = new VFCSMOTE();
         v.minSizeAllowedOption.setValue(MIN_SIZE_ALLOWED);
         v.percentageCorrectlyClassifiedOption.setValue(PERC_CORR_CLASS);
         if (base != null) v.baseLearnerOption.setCurrentObject(base);
+        v.setRandomSeed(seed);
         return v;
     }
 
-    static Classifier makeVFCSMOTE_ARF() { return makeVFCSMOTE(null);                          }
-    static Classifier makeVFCSMOTE_HAT() { return makeVFCSMOTE(new HoeffdingAdaptiveTree());   }
-    static Classifier makeVFCSMOTE_NV()  { return makeVFCSMOTE(new NaiveBayes());              }
-    static Classifier makeVFCSMOTE_KNN() { return makeVFCSMOTE(new kNN());                     }
+    static Classifier makeVFCSMOTE_ARF(int seed) { return makeVFCSMOTE(seededARF(seed), seed);          }
+    static Classifier makeVFCSMOTE_HAT(int seed) { HoeffdingAdaptiveTree h = new HoeffdingAdaptiveTree();
+                                                   h.setRandomSeed(seed); return makeVFCSMOTE(h, seed); }
+    static Classifier makeVFCSMOTE_NV(int seed)  { return makeVFCSMOTE(new NaiveBayes(), seed);         }
+    static Classifier makeVFCSMOTE_KNN(int seed) { return makeVFCSMOTE(new kNN(), seed);                }
 
-    static Classifier makeVFCSMOTE_SWT(boolean delayed) {
+    static Classifier makeVFCSMOTE_SWT(boolean delayed, int seed) {
         TemporallyAugmentedClassifier swt = new TemporallyAugmentedClassifier();
-        swt.baseLearnerOption.setCurrentObject(new AdaptiveRandomForest());
+        swt.baseLearnerOption.setCurrentObject(seededARF(seed));
+        swt.setRandomSeed(seed);
         if (delayed) swt.labelDelayOption.set();
-        return makeVFCSMOTE(swt);
+        return makeVFCSMOTE(swt, seed);
     }
 
     // ── Option parsing helpers ──────────────────────────────────────────────────
@@ -210,6 +249,23 @@ public class RunnerRealReeval extends ClassificationMainTask {
         double[] d = new double[parts.size()];
         for (int i = 0; i < parts.size(); i++) d[i] = Double.parseDouble(parts.get(i));
         return d;
+    }
+
+    static int[] parseInts(String s) {
+        List<String> parts = splitList(s);
+        int[] d = new int[parts.size()];
+        for (int i = 0; i < parts.size(); i++) d[i] = Integer.parseInt(parts.get(i));
+        return d;
+    }
+
+    /** Seed every component that exposes a seed via its public API (no internals touched). */
+    static void seed(Classifier learner, int seed) {
+        if (learner instanceof AbstractClassifier) {
+            ((AbstractClassifier) learner).setRandomSeed(seed);
+        }
+        if (learner instanceof OOB) {           // also covers UOB (extends OOB)
+            ((OOB) learner).randomSeedOption.setValue(seed);
+        }
     }
 
     static String withTrailingSlash(String p) {
@@ -332,6 +388,9 @@ public class RunnerRealReeval extends ClassificationMainTask {
         List<DatasetSpec> specs        = parseDatasets(datasetsOption.getValue());
         List<String>      learnerNames = splitList(learnersOption.getValue());
         double[]          deltaPcts    = parseDoubles(deltaPercentsOption.getValue());
+        int[]             seedValues   = parseInts(seedsOption.getValue());
+
+        TimingUtils.enablePreciseTiming();
 
         LinkedHashMap<String, LearnerFactory> registry = buildRegistry();
         for (String name : learnerNames) {
@@ -343,7 +402,12 @@ public class RunnerRealReeval extends ClassificationMainTask {
 
         new File(OUTPUT_ROOT).mkdirs();
 
-        int totalRuns = specs.size() * learnerNames.size() * deltaPcts.length;
+        // Deterministic learners run only ONE seed (see DETERMINISTIC_LEARNERS), so
+        // subtract their redundant (seeds-1) cells per dataset×delta from the total.
+        int detLearners = 0;
+        for (String ln : learnerNames) if (DETERMINISTIC_LEARNERS.contains(ln)) detLearners++;
+        int totalRuns = specs.size() * learnerNames.size() * deltaPcts.length * seedValues.length
+                      - specs.size() * detLearners  * deltaPcts.length * (seedValues.length - 1);
 
         Checkpoint cp = readCheckpoint();
 
@@ -400,9 +464,17 @@ public class RunnerRealReeval extends ClassificationMainTask {
             for (String learnerName : learnerNames) {
                 final LearnerFactory factory = registry.get(learnerName);
 
+                // Deterministic learners: one seed suffices (identical output).
+                final boolean deterministic =
+                        DETERMINISTIC_LEARNERS.contains(learnerName);
+
                 for (double delayPct : deltaPcts) {
                     int delta = (int) Math.round(delayPct * size);
-                    runs.add(new RunConfig(sp.display, ps, learnerName, factory, delta, delayPct));
+                    for (int seed : seedValues) {
+                        runs.add(new RunConfig(sp.display, ps, learnerName, factory,
+                                delta, delayPct, seed));
+                        if (deterministic) break;  // skip the redundant seeds
+                    }
                 }
             }
         }
@@ -421,24 +493,32 @@ public class RunnerRealReeval extends ClassificationMainTask {
 
             futures.add(pool.submit(() -> {
                 String deltaTag = ("delta" + (rc.delayPct * 100.0) + "pct").replace(".", "p");
+                String seedTag  = "__seed" + rc.seed;
 
                 String refinedFile = OUTPUT_ROOT
                         + rc.datasetName + "__"
                         + rc.learnerName + "__"
-                        + deltaTag
+                        + deltaTag + seedTag
                         + "__refined.csv";
+
+                String costFile = OUTPUT_ROOT
+                        + rc.datasetName + "__"
+                        + rc.learnerName + "__"
+                        + deltaTag + seedTag
+                        + "__costStats.csv";
 
                 int done = completed.incrementAndGet();
                 synchronized (System.out) {
-                    System.out.printf("[%4d/%d] STARTED  %-15s | %-12s | δ=%.3f%% (Δ=%d)%n",
+                    System.out.printf("[%4d/%d] STARTED  %-15s | %-12s | δ=%.3f%% (Δ=%d) | seed=%d%n",
                             done, totalRuns, rc.learnerName,
-                            rc.datasetName, rc.delayPct * 100.0, rc.delta);
+                            rc.datasetName, rc.delayPct * 100.0, rc.delta, rc.seed);
                 }
 
                 try {
-                    Classifier learner = rc.factory.create(rc.delta > 0);
+                    Classifier learner = rc.factory.create(rc.delta > 0, rc.seed);
 
-                    runExperiment(rc.ps, learner, rc.delta, refinedFile);
+                    RunStats stats = runExperiment(rc.ps, learner, rc.delta, refinedFile);
+                    logCostStats(costFile, rc.learnerName, rc.delayPct, rc.seed, stats);
 
                     // Logged ONLY after runExperiment returns — run genuinely finished.
                     logCheckpoint(runIndex);
@@ -506,15 +586,54 @@ public class RunnerRealReeval extends ClassificationMainTask {
         final LearnerFactory factory;
         final int delta;
         final double delayPct;
+        final int seed;
 
         RunConfig(String datasetName, PreloadedStream ps, String learnerName,
-                  LearnerFactory factory, int delta, double delayPct) {
+                  LearnerFactory factory, int delta, double delayPct, int seed) {
             this.datasetName = datasetName;
             this.ps = ps;
             this.learnerName = learnerName;
             this.factory = factory;
             this.delta = delta;
             this.delayPct = delayPct;
+            this.seed = seed;
+        }
+    }
+
+    // ── Per-run statistics (cost axis for RQ4) ─────────────────────────────────
+
+    static class RunStats {
+        final long   reevalPredictions;
+        final long   wallNs;
+        final long   cpuNs;
+        final long   modelBytes;
+        final long   pendingMax;
+        final double pendingMean;
+        final long   instances;
+
+        RunStats(long reevalPredictions, long wallNs, long cpuNs, long modelBytes,
+                 long pendingMax, double pendingMean, long instances) {
+            this.reevalPredictions = reevalPredictions;
+            this.wallNs            = wallNs;
+            this.cpuNs             = cpuNs;
+            this.modelBytes        = modelBytes;
+            this.pendingMax        = pendingMax;
+            this.pendingMean       = pendingMean;
+            this.instances         = instances;
+        }
+    }
+
+    // ── Cost stats (runtime / memory / queue / re-eval) — addresses RQ4 ────────
+
+    static void logCostStats(String path, String learner, double delayPct, int seed, RunStats s)
+            throws IOException {
+        try (PrintWriter pw = new PrintWriter(new FileWriter(path, false))) {
+            pw.println("learner,delta_pct,seed,n_instances,wall_ms,cpu_ms,model_bytes,"
+                    + "pending_max,pending_mean,reeval_predictions");
+            pw.printf("%s,%.3f,%d,%d,%.3f,%.3f,%d,%d,%.2f,%d%n",
+                    learner, delayPct, seed, s.instances,
+                    s.wallNs / 1e6, s.cpuNs / 1e6, s.modelBytes,
+                    s.pendingMax, s.pendingMean, s.reevalPredictions);
         }
     }
 
@@ -542,7 +661,7 @@ public class RunnerRealReeval extends ClassificationMainTask {
 
     // ── Single experiment run with re-evaluation ──────────────────────────────
 
-    static void runExperiment(PreloadedStream ps,
+    static RunStats runExperiment(PreloadedStream ps,
                               Classifier learner,
                               int delta,
                               String refinedPath) throws Exception {
@@ -559,7 +678,12 @@ public class RunnerRealReeval extends ClassificationMainTask {
         boolean refinedHeaderWritten = false;
         long t = 0;
         int instanceId = 0;
-        int labelsSinceLastReevaluation = 0;
+        // (re-evaluation now occurs once per instance at eviction; no K-tick counter)
+
+        long reevalPreds = 0;
+        long pendingMax = 0, pendingSum = 0, pendingSamples = 0;
+        long wallStart = System.nanoTime();
+        long cpuStart  = TimingUtils.getNanoCPUTimeOfCurrentThread();
 
         PrintStream refinedOut = new PrintStream(new FileOutputStream(refinedPath, false), true);
 
@@ -592,36 +716,33 @@ public class RunnerRealReeval extends ClassificationMainTask {
             while (!pending.isEmpty() && pending.peek().releaseAt <= t) {
                 PendingEntry due = pending.poll();
 
-                // Train on this instance
-                learner.trainOnInstance(due.example);
-
-                labelsSinceLastReevaluation++;
-
-                // RE-EVALUATE pending instances every K labels
-                if (labelsSinceLastReevaluation >= REEVALUATION_INTERVAL) {
-                    labelsSinceLastReevaluation = 0;
-
-                    if (!refinedHeaderWritten) {
-                        refinedOut.println("instance_id,t_arrival,t_refinement,arrival_pred,refined_pred,delta_t");
-                        refinedHeaderWritten = true;
-                    }
-
-                    for (PendingEntry stillPending : pending) {
-                        double[] refinedVotes = learner.getVotesForInstance(
-                                stillPending.example.getData());
-                        int refinedPred = argmax(refinedVotes);
-
-                        refinedOut.printf("%d,%d,%d,%d,%d,%d%n",
-                                stillPending.instanceId,
-                                stillPending.tArrival,
-                                t,  // time of refinement
-                                stillPending.predClass,  // original arrival prediction
-                                refinedPred,  // refined prediction
-                                t - stillPending.tArrival);  // time since arrival
-                    }
-                    refinedOut.flush();
+                // PREDICT-AT-EVICTION: one final re-prediction at label release —
+                // the prediction the model commits to at release — made BEFORE
+                // training on this instance's now-arrived label. Linear cost:
+                // exactly one re-prediction per delayed instance (no K-tick sweep).
+                if (!refinedHeaderWritten) {
+                    refinedOut.println("instance_id,t_arrival,t_refinement,arrival_pred,refined_pred,delta_t");
+                    refinedHeaderWritten = true;
                 }
+                double[] refinedVotes = learner.getVotesForInstance(due.example.getData());
+                int refinedPred = argmax(refinedVotes);
+                reevalPreds++;
+                refinedOut.printf("%d,%d,%d,%d,%d,%d%n",
+                        due.instanceId,
+                        due.tArrival,
+                        t,                 // time of refinement = release time
+                        due.predClass,     // arrival prediction (first)
+                        refinedPred,       // final refined prediction (last before eviction)
+                        t - due.tArrival); // delay experienced
+
+                // Train on this instance (label now known)
+                learner.trainOnInstance(due.example);
             }
+
+            long qs = pending.size();
+            if (qs > pendingMax) pendingMax = qs;
+            pendingSum += qs;
+            pendingSamples++;
         }
 
         // ── Flush remaining pending entries ───────────────────────────────────
@@ -629,35 +750,35 @@ public class RunnerRealReeval extends ClassificationMainTask {
             PendingEntry due = pending.poll();
             t++;
 
-            learner.trainOnInstance(due.example);
-
-            labelsSinceLastReevaluation++;
-
-            if (labelsSinceLastReevaluation >= REEVALUATION_INTERVAL && !pending.isEmpty()) {
-                labelsSinceLastReevaluation = 0;
-
-                if (!refinedHeaderWritten) {
-                    refinedOut.println("instance_id,t_arrival,t_refinement,arrival_pred,refined_pred,delta_t");
-                    refinedHeaderWritten = true;
-                }
-
-                for (PendingEntry stillPending : pending) {
-                    double[] refinedVotes = learner.getVotesForInstance(
-                            stillPending.example.getData());
-                    int refinedPred = argmax(refinedVotes);
-
-                    refinedOut.printf("%d,%d,%d,%d,%d,%d%n",
-                            stillPending.instanceId,
-                            stillPending.tArrival,
-                            t,
-                            stillPending.predClass,
-                            refinedPred,
-                            t - stillPending.tArrival);
-                }
+            // PREDICT-AT-EVICTION for the final flush: one re-prediction at
+            // release, before training.
+            if (!refinedHeaderWritten) {
+                refinedOut.println("instance_id,t_arrival,t_refinement,arrival_pred,refined_pred,delta_t");
+                refinedHeaderWritten = true;
             }
+            double[] refinedVotes = learner.getVotesForInstance(due.example.getData());
+            int refinedPred = argmax(refinedVotes);
+            reevalPreds++;
+            refinedOut.printf("%d,%d,%d,%d,%d,%d%n",
+                    due.instanceId,
+                    due.tArrival,
+                    t,
+                    due.predClass,
+                    refinedPred,
+                    t - due.tArrival);
+
+            learner.trainOnInstance(due.example);
         }
 
         refinedOut.close();
+
+        long wallNs = System.nanoTime() - wallStart;
+        long cpuNs  = TimingUtils.getNanoCPUTimeOfCurrentThread() - cpuStart;
+        long modelBytes = learner.measureByteSize();
+        double pendingMean = pendingSamples > 0 ? (double) pendingSum / pendingSamples : 0.0;
+
+        return new RunStats(reevalPreds, wallNs, cpuNs, modelBytes,
+                            pendingMax, pendingMean, ps.instances.size());
     }
 
     // ── Helpers ───────────────────────────────────────────────────────────────

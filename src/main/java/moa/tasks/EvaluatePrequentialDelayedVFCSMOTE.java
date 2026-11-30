@@ -11,6 +11,7 @@ import com.github.javacliparser.FloatOption;
 import com.github.javacliparser.IntOption;
 import com.yahoo.labs.samoa.instances.Instance;
 
+import moa.classifiers.AbstractClassifier;
 import moa.classifiers.Classifier;
 import moa.classifiers.MultiClassClassifier;
 import moa.core.Example;
@@ -123,6 +124,12 @@ public class EvaluatePrequentialDelayedVFCSMOTE extends ClassificationMainTask {
             "Write CSV results to this file. Blank = stdout only.",
             null, "csv", true);
 
+    public IntOption randomSeedOption = new IntOption(
+            "randomSeed", 'z',
+            "Random seed applied to the learner via setRandomSeed before training. "
+            + "-1 leaves the learner's own default.",
+            -1, -1, Integer.MAX_VALUE);
+
     // ── Pending instance holder ───────────────────────────────────────────────
 
     private static class PendingInstance {
@@ -152,8 +159,16 @@ public class EvaluatePrequentialDelayedVFCSMOTE extends ClassificationMainTask {
         VFCSMOTELabelDelayPolicy delayPolicy =
                 (VFCSMOTELabelDelayPolicy) getPreparedClassOption(this.delayPolicyOption);
 
+        int seed = this.randomSeedOption.getValue();
+        if (seed >= 0 && learner instanceof AbstractClassifier) {
+            ((AbstractClassifier) learner).setRandomSeed(seed);
+        }
+
         learner.setModelContext(stream.getHeader());
         learner.prepareForUse();
+
+        TimingUtils.enablePreciseTiming();
+        long cpuStart = TimingUtils.getNanoCPUTimeOfCurrentThread();
 
         LearningCurve learningCurve =
                 new LearningCurve("learning evaluation instances processed");
@@ -244,6 +259,9 @@ public class EvaluatePrequentialDelayedVFCSMOTE extends ClassificationMainTask {
                         new Measurement("delay delta (steps)", delayPolicy.getDelay(t)),
                         new Measurement("pending queue size", pending.size()),
                         new Measurement("metrics active", metricsActive ? 1 : 0),
+                        new Measurement("model size (bytes)", learner.measureByteSize()),
+                        new Measurement("cpu time (s)", TimingUtils.nanoTimeToSeconds(
+                                TimingUtils.getNanoCPUTimeOfCurrentThread() - cpuStart)),
                 };
 
                 Measurement[] all = new Measurement[taskM.length + evalM.length];

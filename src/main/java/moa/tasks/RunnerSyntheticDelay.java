@@ -1,5 +1,6 @@
 package moa.tasks;
 
+import moa.classifiers.AbstractClassifier;
 import moa.classifiers.Classifier;
 import moa.classifiers.bayes.NaiveBayes;
 import moa.classifiers.lazy.kNN;
@@ -14,6 +15,7 @@ import moa.classifiers.meta.imbalanced.VFCSMOTE;
 import moa.classifiers.trees.HoeffdingAdaptiveTree;
 import moa.core.InstanceExample;
 import moa.core.ObjectRepository;
+import moa.core.TimingUtils;
 import moa.streams.ArffFileStream;
 import com.github.javacliparser.FileOption;
 import com.github.javacliparser.IntOption;
@@ -106,6 +108,14 @@ public class RunnerSyntheticDelay extends ClassificationMainTask {
             "Semicolon-separated delay ratios rho = delta/W. rho=0 is the synchronous baseline.",
             "0.0;0.25;1.0;2.0");
 
+    public StringOption seedsOption = new StringOption(
+            "seeds", 'S',
+            "Semicolon-separated random seeds; each (stream, learner, rho) cell is run once "
+            + "per seed. Stochastic learners (ARF, OzaBag, OOB, UOB, VFCSMOTE, HAT) honour it "
+            + "via setRandomSeed; deterministic learners (KNN, NV) simply repeat. The paper's "
+            + "single-run default is \"1\"; the revision uses \"1;2;3;4;5;6;7;8;9;10\".",
+            "1");
+
     public IntOption threadsOption = new IntOption(
             "threads", 't',
             "Number of worker threads for the parallel sweep.",
@@ -137,73 +147,89 @@ public class RunnerSyntheticDelay extends ClassificationMainTask {
 
     static final Object CHECKPOINT_LOCK = new Object();
     static final Object REPLAY_STATS_LOCK = new Object();
+    static final Object COST_STATS_LOCK = new Object();
 
     // ── Learner factory ───────────────────────────────────────────────────────
 
     @FunctionalInterface
     interface LearnerFactory {
-        Classifier create(boolean delayed);
+        Classifier create(boolean delayed, int seed);
     }
 
     /** Full learner registry; the -l option selects an ordered subset of these keys. */
     static LinkedHashMap<String, LearnerFactory> buildRegistry() {
         LinkedHashMap<String, LearnerFactory> m = new LinkedHashMap<>();
-        m.put("ARF",          (d) -> makeARF());
-        m.put("HAT",          (d) -> makeHAT());
-        m.put("KNN",          (d) -> makeKNN());
-        m.put("NV",           (d) -> makeNV());
+        m.put("ARF",          (d, s) -> makeARF(s));
+        m.put("HAT",          (d, s) -> makeHAT(s));
+        m.put("KNN",          (d, s) -> makeKNN(s));
+        m.put("NV",           (d, s) -> makeNV(s));
         m.put("SWT",          RunnerSyntheticDelay::makeSWT);
-        m.put("OzaBag",       (d) -> makeOzaBag());
-        m.put("CSMOTE",       (d) -> makeCSmote());
-        m.put("RB",           (d) -> makeRB());
-        m.put("OOB",          (d) -> makeOOB());
-        m.put("UOB",          (d) -> makeUOB());
-        m.put("VFCSMOTE_ARF", (d) -> makeVFCSMOTE_ARF());
-        m.put("VFCSMOTE_HAT", (d) -> makeVFCSMOTE_HAT());
-        m.put("VFCSMOTE_KNN", (d) -> makeVFCSMOTE_KNN());
-        m.put("VFCSMOTE_NV",  (d) -> makeVFCSMOTE_NV());
+        m.put("OzaBag",       (d, s) -> makeOzaBag(s));
+        m.put("CSMOTE",       (d, s) -> makeCSmote(s));
+        m.put("RB",           (d, s) -> makeRB(s));
+        // Matched cheap-base variants (fairness check): same oversampler, HAT base.
+        m.put("CSMOTE_HAT",   (d, s) -> makeCSmoteHAT(s));
+        m.put("RB_HAT",       (d, s) -> makeRBHAT(s));
+        m.put("OOB",          (d, s) -> makeOOB(s));
+        m.put("UOB",          (d, s) -> makeUOB(s));
+        m.put("VFCSMOTE_ARF", (d, s) -> makeVFCSMOTE_ARF(s));
+        m.put("VFCSMOTE_HAT", (d, s) -> makeVFCSMOTE_HAT(s));
+        m.put("VFCSMOTE_KNN", (d, s) -> makeVFCSMOTE_KNN(s));
+        m.put("VFCSMOTE_NV",  (d, s) -> makeVFCSMOTE_NV(s));
         m.put("VFCSMOTE_SWT", RunnerSyntheticDelay::makeVFCSMOTE_SWT);
         return m;
     }
 
     // ── Factories ─────────────────────────────────────────────────────────────
 
-    static Classifier makeARF()    { return new AdaptiveRandomForest();  }
-    static Classifier makeOOB()    { return new OOB();                   }
-    static Classifier makeUOB()    { return new UOB();                   }
-    static Classifier makeCSmote() { return new CSMOTE();                }
-    static Classifier makeRB()     { return new RebalanceStream();       }
-    static Classifier makeHAT()    { return new HoeffdingAdaptiveTree(); }
-    static Classifier makeOzaBag()    { return new OzaBag();             }
+    /** A default AdaptiveRandomForest seeded through its public API. */
+    static AdaptiveRandomForest seededARF(int seed) {
+        AdaptiveRandomForest a = new AdaptiveRandomForest();
+        a.setRandomSeed(seed);
+        return a;
+    }
 
-    static Classifier makeKNN()    { return new kNN();             }
-    static Classifier makeNV()    { return new NaiveBayes();             }
-    static Classifier makeSWT(boolean delayed)    {
+    static Classifier makeARF(int seed)    { return seededARF(seed); }
+    static Classifier makeOOB(int seed)    { OOB o = new OOB(); seed(o, seed); return o; }
+    static Classifier makeUOB(int seed)    { UOB o = new UOB(); seed(o, seed); return o; }
+    static Classifier makeCSmote(int seed) { CSMOTE c = new CSMOTE(); seed(c, seed); return c; }
+    static Classifier makeRB(int seed)     { RebalanceStream r = new RebalanceStream(); seed(r, seed); return r; }
+    static Classifier makeCSmoteHAT(int seed) { CSMOTE c = new CSMOTE(); c.baseLearnerOption.setCurrentObject(makeHAT(seed)); seed(c, seed); return c; }
+    static Classifier makeRBHAT(int seed)     { RebalanceStream r = new RebalanceStream(); r.baseLearnerOption.setCurrentObject(makeHAT(seed)); seed(r, seed); return r; }
+    static Classifier makeHAT(int seed)    { HoeffdingAdaptiveTree h = new HoeffdingAdaptiveTree(); h.setRandomSeed(seed); return h; }
+    static Classifier makeOzaBag(int seed) { OzaBag o = new OzaBag(); o.setRandomSeed(seed); return o; }
+    static Classifier makeKNN(int seed)    { return new kNN();        }   // deterministic
+    static Classifier makeNV(int seed)     { return new NaiveBayes(); }   // deterministic
+
+    static Classifier makeSWT(boolean delayed, int seed) {
         TemporallyAugmentedClassifier swt = new TemporallyAugmentedClassifier();
-        swt.baseLearnerOption.setCurrentObject(new AdaptiveRandomForest());
-        if (delayed)
-            swt.labelDelayOption.set();
+        swt.baseLearnerOption.setCurrentObject(seededARF(seed));
+        swt.setRandomSeed(seed);
+        if (delayed) swt.labelDelayOption.set();
         return swt;
     }
 
-    static VFCSMOTE makeVFCSMOTE(Classifier base) {
+    static VFCSMOTE makeVFCSMOTE(Classifier base, int seed) {
         VFCSMOTE v = new VFCSMOTE();
         v.minSizeAllowedOption.setValue(MIN_SIZE_ALLOWED);
         v.percentageCorrectlyClassifiedOption.setValue(PERC_CORR_CLASS);
         if (base != null) v.baseLearnerOption.setCurrentObject(base);
+        v.setRandomSeed(seed);
         return v;
     }
 
-    static Classifier makeVFCSMOTE_ARF() { return makeVFCSMOTE(null);                        }
-    static Classifier makeVFCSMOTE_HAT() { return makeVFCSMOTE(new HoeffdingAdaptiveTree());  }
-    static Classifier makeVFCSMOTE_NV()  { return makeVFCSMOTE(new NaiveBayes());             }
-    static Classifier makeVFCSMOTE_KNN() { return makeVFCSMOTE(new kNN());                    }
+    static Classifier makeVFCSMOTE_ARF(int seed) { return makeVFCSMOTE(seededARF(seed), seed);          }
+    static Classifier makeVFCSMOTE_HAT(int seed) { HoeffdingAdaptiveTree h = new HoeffdingAdaptiveTree();
+                                                   h.setRandomSeed(seed); return makeVFCSMOTE(h, seed); }
+    static Classifier makeVFCSMOTE_NV(int seed)  { return makeVFCSMOTE(new NaiveBayes(), seed);         }
+    static Classifier makeVFCSMOTE_KNN(int seed) { return makeVFCSMOTE(new kNN(), seed);                }
 
-    static Classifier makeVFCSMOTE_SWT(boolean delayed) {
+    static Classifier makeVFCSMOTE_SWT(boolean delayed, int seed) {
         TemporallyAugmentedClassifier swt = new TemporallyAugmentedClassifier();
-        swt.baseLearnerOption.setCurrentObject(new AdaptiveRandomForest());
+        swt.baseLearnerOption.setCurrentObject(seededARF(seed));
+        swt.setRandomSeed(seed);
         if (delayed) swt.labelDelayOption.set();
-        return makeVFCSMOTE(swt);
+        return makeVFCSMOTE(swt, seed);
     }
 
     // ── Option parsing helpers ──────────────────────────────────────────────────
@@ -223,6 +249,23 @@ public class RunnerSyntheticDelay extends ClassificationMainTask {
         double[] d = new double[parts.size()];
         for (int i = 0; i < parts.size(); i++) d[i] = Double.parseDouble(parts.get(i));
         return d;
+    }
+
+    static int[] parseInts(String s) {
+        List<String> parts = splitList(s);
+        int[] d = new int[parts.size()];
+        for (int i = 0; i < parts.size(); i++) d[i] = Integer.parseInt(parts.get(i));
+        return d;
+    }
+
+    /** Seed every component that exposes a seed via its public API (no internals touched). */
+    static void seed(Classifier learner, int seed) {
+        if (learner instanceof AbstractClassifier) {
+            ((AbstractClassifier) learner).setRandomSeed(seed);
+        }
+        if (learner instanceof OOB) {           // also covers UOB (extends OOB)
+            ((OOB) learner).randomSeedOption.setValue(seed);
+        }
     }
 
     /** Gradual drift is signalled by a 'G' on the stream family, e.g. seaG_/sineG_. */
@@ -322,6 +365,9 @@ public class RunnerSyntheticDelay extends ClassificationMainTask {
         List<String> streamFiles  = splitList(streamsOption.getValue());
         List<String> learnerNames = splitList(learnersOption.getValue());
         double[]     rhoValues    = parseDoubles(rhosOption.getValue());
+        int[]        seedValues   = parseInts(seedsOption.getValue());
+
+        TimingUtils.enablePreciseTiming();
 
         LinkedHashMap<String, LearnerFactory> registry = buildRegistry();
         for (String name : learnerNames) {
@@ -336,7 +382,8 @@ public class RunnerSyntheticDelay extends ClassificationMainTask {
         int totalRuns = driftFolders.size()
                 * streamFiles.size()
                 * learnerNames.size()
-                * rhoValues.length;
+                * rhoValues.length
+                * seedValues.length;
 
         Checkpoint cp = readCheckpoint();
 
@@ -386,15 +433,22 @@ public class RunnerSyntheticDelay extends ClassificationMainTask {
                         + driftFolder.replace(".", "_").replace(" ", "_") + "__"
                         + filename.replace(".arff", "")
                         + "__replayStats.csv";
+                String costFile = OUTPUT_ROOT
+                        + driftFolder.replace(".", "_").replace(" ", "_") + "__"
+                        + filename.replace(".arff", "")
+                        + "__costStats.csv";
                 initReplayStatsFile(replayFile);
+                initCostStatsFile(costFile);
 
                 for (String learnerName : learnerNames) {
                     final LearnerFactory factory = registry.get(learnerName);
 
                     for (double rho : rhoValues) {
-                        runs.add(new RunConfig(
-                                runIndex++, driftFolder, filename, isSudden,
-                                ps, learnerName, factory, rho, replayFile));
+                        for (int seed : seedValues) {
+                            runs.add(new RunConfig(
+                                    runIndex++, driftFolder, filename, isSudden,
+                                    ps, learnerName, factory, rho, seed, replayFile, costFile));
+                        }
                     }
                 }
             }
@@ -417,27 +471,29 @@ public class RunnerSyntheticDelay extends ClassificationMainTask {
                     policy = rhoP;
                 }
 
-                Classifier learner = rc.factory.create(rc.rho > 0.0);
+                Classifier learner = rc.factory.create(rc.rho > 0.0, rc.seed);
 
                 String outFile = OUTPUT_ROOT
                         + rc.driftFolder.replace(".", "_").replace(" ", "_") + "__"
                         + rc.filename.replace(".arff", "")                   + "__"
                         + rc.learnerName                                     + "__"
-                        + ("rho" + rc.rho).replace(".", "p")
+                        + ("rho" + rc.rho).replace(".", "p")                 + "__"
+                        + ("seed" + rc.seed)
                         + ".csv";
 
                 int done = completed.incrementAndGet();
                 synchronized (System.out) {
-                    System.out.printf("[%4d/%d] %-14s | %-12s | %-15s | rho=%.2f%n",
+                    System.out.printf("[%4d/%d] %-14s | %-12s | %-15s | rho=%.2f | seed=%d%n",
                             done, totalRuns, rc.learnerName,
-                            rc.driftFolder, rc.filename.replace(".arff", ""), rc.rho);
+                            rc.driftFolder, rc.filename.replace(".arff", ""), rc.rho, rc.seed);
                 }
 
                 try {
-                    int replayCount = runExperiment(rc.ps, rc.isSudden, learner, policy, outFile);
+                    RunStats stats = runExperiment(rc.ps, rc.isSudden, learner, policy, outFile);
 
-                    // Append to shared replay stats file with synchronized lock
-                    logReplayStats(rc.replayFile, rc.learnerName, rc.rho, replayCount);
+                    // Append to shared replay + cost stats files (synchronized)
+                    logReplayStats(rc.replayFile, rc.learnerName, rc.rho, rc.seed, stats.replayed);
+                    logCostStats(rc.costFile, rc.learnerName, rc.rho, rc.seed, stats);
 
                     logCheckpoint(rc.runIndex, totalRuns);
                 } catch (Exception e) {
@@ -476,11 +532,13 @@ public class RunnerSyntheticDelay extends ClassificationMainTask {
         final String learnerName;
         final LearnerFactory factory;
         final double rho;
+        final int seed;
         final String replayFile;
+        final String costFile;
 
         RunConfig(int runIndex, String driftFolder, String filename, boolean isSudden,
                   PreloadedStream ps, String learnerName, LearnerFactory factory,
-                  double rho, String replayFile) {
+                  double rho, int seed, String replayFile, String costFile) {
             this.runIndex = runIndex;
             this.driftFolder = driftFolder;
             this.filename = filename;
@@ -489,7 +547,32 @@ public class RunnerSyntheticDelay extends ClassificationMainTask {
             this.learnerName = learnerName;
             this.factory = factory;
             this.rho = rho;
+            this.seed = seed;
             this.replayFile = replayFile;
+            this.costFile = costFile;
+        }
+    }
+
+    // ── Per-run statistics (cost axis for RQ4) ─────────────────────────────────
+
+    static class RunStats {
+        final int    replayed;
+        final long   wallNs;
+        final long   cpuNs;
+        final long   modelBytes;
+        final long   pendingMax;
+        final double pendingMean;
+        final long   instances;
+
+        RunStats(int replayed, long wallNs, long cpuNs, long modelBytes,
+                 long pendingMax, double pendingMean, long instances) {
+            this.replayed    = replayed;
+            this.wallNs      = wallNs;
+            this.cpuNs       = cpuNs;
+            this.modelBytes  = modelBytes;
+            this.pendingMax  = pendingMax;
+            this.pendingMean = pendingMean;
+            this.instances   = instances;
         }
     }
 
@@ -499,22 +582,49 @@ public class RunnerSyntheticDelay extends ClassificationMainTask {
         File f = new File(path);
         if (!f.exists()) {
             try (PrintWriter pw = new PrintWriter(new FileWriter(path, false))) {
-                pw.println("learner,rho,n_replayed");
+                pw.println("learner,rho,seed,n_replayed");
             }
         }
     }
 
     // ── Log replay stats (synchronized append) ────────────────────────────────
 
-    static void logReplayStats(String path, String learner, double rho, int count)
+    static void logReplayStats(String path, String learner, double rho, int seed, int count)
             throws IOException {
         synchronized (REPLAY_STATS_LOCK) {
             try (PrintWriter pw = new PrintWriter(new FileWriter(path, true))) {
-                pw.printf("%s,%.2f,%d%n", learner, rho, count);
+                pw.printf("%s,%.2f,%d,%d%n", learner, rho, seed, count);
                 pw.flush();  // Force write
-                System.out.println("DEBUG: Wrote replay stats: " + learner + ", rho=" + rho + ", count=" + count + " to " + path);
             } catch (IOException e) {
                 System.err.println("ERROR writing replay stats to " + path + ": " + e.getMessage());
+                throw e;
+            }
+        }
+    }
+
+    // ── Cost stats (runtime / memory / queue) — addresses RQ4 ──────────────────
+
+    static void initCostStatsFile(String path) throws IOException {
+        File f = new File(path);
+        if (!f.exists()) {
+            try (PrintWriter pw = new PrintWriter(new FileWriter(path, false))) {
+                pw.println("learner,rho,seed,n_instances,wall_ms,cpu_ms,model_bytes,"
+                        + "pending_max,pending_mean,n_replayed");
+            }
+        }
+    }
+
+    static void logCostStats(String path, String learner, double rho, int seed, RunStats s)
+            throws IOException {
+        synchronized (COST_STATS_LOCK) {
+            try (PrintWriter pw = new PrintWriter(new FileWriter(path, true))) {
+                pw.printf("%s,%.2f,%d,%d,%.3f,%.3f,%d,%d,%.2f,%d%n",
+                        learner, rho, seed, s.instances,
+                        s.wallNs / 1e6, s.cpuNs / 1e6, s.modelBytes,
+                        s.pendingMax, s.pendingMean, s.replayed);
+                pw.flush();
+            } catch (IOException e) {
+                System.err.println("ERROR writing cost stats to " + path + ": " + e.getMessage());
                 throw e;
             }
         }
@@ -545,7 +655,7 @@ public class RunnerSyntheticDelay extends ClassificationMainTask {
 
     // ── Single experiment run ─────────────────────────────────────────────────
 
-    static int runExperiment(PreloadedStream ps,
+    static RunStats runExperiment(PreloadedStream ps,
                               boolean isSudden,
                               Classifier learner,
                               VFCSMOTELabelDelayPolicy delayPolicy,
@@ -562,6 +672,10 @@ public class RunnerSyntheticDelay extends ClassificationMainTask {
         Queue<PendingEntry> pending      = new LinkedList<>();
         boolean             headerWritten = false;
         long                t             = 0;
+
+        long pendingMax = 0, pendingSum = 0, pendingSamples = 0;
+        long wallStart = System.nanoTime();
+        long cpuStart  = TimingUtils.getNanoCPUTimeOfCurrentThread();
 
         PrintStream out =
                 new PrintStream(new FileOutputStream(outputPath, false));
@@ -597,6 +711,11 @@ public class RunnerSyntheticDelay extends ClassificationMainTask {
 
                 learner.trainOnInstance(due.example);
             }
+
+            long qs = pending.size();
+            if (qs > pendingMax) pendingMax = qs;
+            pendingSum += qs;
+            pendingSamples++;
         }
 
         // ── Flush remaining pending entries ───────────────────────────────────
@@ -617,7 +736,13 @@ public class RunnerSyntheticDelay extends ClassificationMainTask {
 
         out.close();
 
-        return extractReplayCount(learner);
+        long wallNs = System.nanoTime() - wallStart;
+        long cpuNs  = TimingUtils.getNanoCPUTimeOfCurrentThread() - cpuStart;
+        long modelBytes = learner.measureByteSize();
+        double pendingMean = pendingSamples > 0 ? (double) pendingSum / pendingSamples : 0.0;
+
+        return new RunStats(extractReplayCount(learner), wallNs, cpuNs, modelBytes,
+                            pendingMax, pendingMean, ps.instances.size());
     }
 
     // ── Extract replay count ──────────────────────────────────────────────────
