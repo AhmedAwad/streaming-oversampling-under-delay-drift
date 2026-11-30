@@ -4,3 +4,4 @@ matplotlib>=3.7
 seaborn>=0.12
 scipy>=1.11
 pyarrow>=14.0
+statsmodels>=0.14   # only scripts/revision/exploratory/aggregate.py

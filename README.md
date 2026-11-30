@@ -87,6 +87,15 @@ ARFF files, sizes as declared in the runner registries:
 | Covertype | `ForestCoverType.arff` | 581,012 |
 | Insects | `INSECTS-abrupt_imbalanced.arff` | 355,275 |
 | CreditCard | `creditcard.arff` | 284,807 |
+| GMSC | `GMSC.arff` | 150,000 |
+| AmazonEmployee | `amazon-employee.arff` | 32,769 |
+| Census | `census.arff` | 299,284 |
+| Poker | `poker-lsn-1-2vsAll.arff` | 359,999 |
+| Spam | `SPAM.arff` | 9,324 |
+| Twitter | `twitter.arff` | 9,090 |
+
+The last six were added in the revision; their source and download link are listed in
+`data/real/readme..txt`.
 
 Delays are a percentage of stream size for fair cross‑dataset comparison:
 δ ∈ {0.1%, 0.5%, 1.0%} (plus 0% baseline in the delay runner). The canonical

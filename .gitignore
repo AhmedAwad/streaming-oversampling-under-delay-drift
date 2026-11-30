@@ -52,3 +52,17 @@ data/csv/
 .DS_Store
 Thumbs.db
 desktop.ini
+
+# Real data sets: only Elec.arff and PAKDD.arff are tracked; the rest are downloaded (see data/real/readme..txt)
+data/real/*.arff
+!data/real/Elec.arff
+!data/real/PAKDD.arff
+
+# Multi-drift synthetic streams are regenerated with moa.tasks.GenerateMultiDriftStream
+data/synthetic_multidrift/
+
+# Editor settings
+.vscode/
+
+# Default data root of scripts/revision (runner outputs; see scripts/README.md)
+revision_results/
