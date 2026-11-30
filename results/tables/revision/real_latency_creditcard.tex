@@ -1,0 +1,26 @@
+% Per-instance processing time on CreditCard (284,807 instances, seed 1009). Median, percentiles and mean:
+% median over the four label delays. Longest step and steps > 1 s: range over the four delays. First 1000
+% instances excluded (JVM start-up).
+\begin{tabular}{lrrrrrrr}
+\toprule
+Learner & Median & 99th pct. & 99.9th pct. & Mean & Longest step & Steps $>$1\,s & Time in them \\
+\midrule
+NB & 1.0\,$\mu$s & 4.0\,$\mu$s & 15.0\,$\mu$s & 1.1\,$\mu$s & 6.9\,ms & 0 & -- \\
+HAT & 7.5\,$\mu$s & 37.0\,$\mu$s & 146\,$\mu$s & 10.4\,$\mu$s & 48.0\,ms & 0 & -- \\
+KNN & 407\,$\mu$s & 1.4\,ms & 2.1\,ms & 441\,$\mu$s & 72.2\,ms & 0 & -- \\
+ARF & 372\,$\mu$s & 2.0\,ms & 6.5\,ms & 468\,$\mu$s & 267\,ms & 0 & -- \\
+SWT & 434\,$\mu$s & 2.2\,ms & 6.6\,ms & 530\,$\mu$s & 308\,ms & 0 & -- \\
+OzaBag & 16.5\,$\mu$s & 91.0\,$\mu$s & 1.0\,ms & 23.0\,$\mu$s & 75.6\,ms & 0 & -- \\
+UOB & 9.0\,$\mu$s & 62.0\,$\mu$s & 224\,$\mu$s & 12.8\,$\mu$s & 52.9\,ms & 0 & -- \\
+OOB & 24.0\,$\mu$s & 108\,$\mu$s & 1.0\,ms & 32.5\,$\mu$s & 57.7\,ms & 0 & -- \\
+\midrule
+VFC-SMOTE (NB) & 10.0\,$\mu$s & 51.0\,$\mu$s & 180\,$\mu$s & 13.8\,$\mu$s & 35.6\,ms & 0 & -- \\
+VFC-SMOTE (HAT) & 18.5\,$\mu$s & 235\,$\mu$s & 812\,$\mu$s & 209\,$\mu$s & 25--34\,s & 2 & 80--85\,\% \\
+VFC-SMOTE (KNN) & 1.3\,ms & 5.6\,ms & 7.1\,ms & 2.3\,ms & 37--47\,s & 2 & 10--14\,\% \\
+VFC-SMOTE (ARF) & 608\,$\mu$s & 4.9\,ms & 14.3\,ms & 1.8\,ms & 97--140\,s & 2 & 45--47\,\% \\
+VFC-SMOTE (SWT) & 610\,$\mu$s & 3.5\,ms & 10.4\,ms & 1.3\,ms & 70--84\,s & 2 & 38--41\,\% \\
+\midrule
+C-SMOTE (HAT) & 20.0\,$\mu$s & 318\,$\mu$s & 1.4\,ms & 3.4\,ms & 675--1157\,s & 2--3 & 97--98\,\% \\
+C-SMOTE & 729\,$\mu$s & 12.8\,ms & 27.9\,ms & 5.3\,ms & 861--1008\,s & 3 & 65--70\,\% \\
+\bottomrule
+\end{tabular}

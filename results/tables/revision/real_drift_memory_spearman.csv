@@ -1,0 +1,34 @@
+quantity,axis,datasets,n,spearman,p
+B C-SMOTE measured peak buffer share,longest change-free stretch (share),all 12,12,0.9242,0.0
+B C-SMOTE measured peak buffer share,longest change-free stretch (share),10 finished probes,10,1.0,0.0
+B C-SMOTE measured peak buffer share,predicted peak buffer (share),all 12,12,0.9171,0.0
+B C-SMOTE measured peak buffer share,predicted peak buffer (share),10 finished probes,10,0.9878,0.0
+B C-SMOTE measured peak buffer share,prior changes per 1k,all 12,12,-0.7408,0.0059
+B C-SMOTE measured peak buffer share,prior changes per 1k,10 finished probes,10,-0.6829,0.0295
+B C-SMOTE measured peak buffer share,error drifts per 1k,all 12,12,-0.776,0.003
+B C-SMOTE measured peak buffer share,error drifts per 1k,10 finished probes,10,-0.7317,0.0162
+C HAT: late growth,error drifts per 1k,datasets with a size reading,12,0.0141,0.9653
+C HAT: late growth,prior changes per 1k,datasets with a size reading,12,0.0775,0.8109
+C HAT: MB per 1k instances,error drifts per 1k,datasets with a size reading,12,-0.1127,0.7273
+C HAT: MB per 1k instances,prior changes per 1k,datasets with a size reading,12,-0.1268,0.6946
+C ARF: late growth,error drifts per 1k,datasets with a size reading,12,-0.5564,0.0603
+C ARF: late growth,prior changes per 1k,datasets with a size reading,12,-0.5423,0.0685
+C ARF: MB per 1k instances,error drifts per 1k,datasets with a size reading,12,-0.0704,0.8278
+C ARF: MB per 1k instances,prior changes per 1k,datasets with a size reading,12,-0.0916,0.7772
+C SWT: late growth,error drifts per 1k,datasets with a size reading,11,-0.6287,0.0383
+C SWT: late growth,prior changes per 1k,datasets with a size reading,11,-0.5649,0.0702
+C SWT: MB per 1k instances,error drifts per 1k,datasets with a size reading,12,0.0141,0.9653
+C SWT: MB per 1k instances,prior changes per 1k,datasets with a size reading,12,0.0141,0.9653
+C OzaBag: late growth,error drifts per 1k,datasets with a size reading,11,-0.3645,0.2705
+C OzaBag: late growth,prior changes per 1k,datasets with a size reading,11,-0.41,0.2104
+C OzaBag: MB per 1k instances,error drifts per 1k,datasets with a size reading,12,0.3169,0.3155
+C OzaBag: MB per 1k instances,prior changes per 1k,datasets with a size reading,12,0.3099,0.327
+C OOB: late growth,error drifts per 1k,datasets with a size reading,11,-0.3872,0.2393
+C OOB: late growth,prior changes per 1k,datasets with a size reading,11,-0.4055,0.216
+C OOB: MB per 1k instances,error drifts per 1k,datasets with a size reading,12,0.2113,0.5098
+C OOB: MB per 1k instances,prior changes per 1k,datasets with a size reading,12,0.1972,0.539
+C UOB: late growth,error drifts per 1k,datasets with a size reading,12,-0.2042,0.5243
+C UOB: late growth,prior changes per 1k,datasets with a size reading,12,-0.2042,0.5243
+C UOB: MB per 1k instances,error drifts per 1k,datasets with a size reading,12,0.2958,0.3506
+C UOB: MB per 1k instances,prior changes per 1k,datasets with a size reading,12,0.324,0.3043
+C median late growth over 6 tree learners,error drifts per 1k,all,12,-0.4718,0.1215

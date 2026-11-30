@@ -1,0 +1,19 @@
+\begin{tabular}{lrrrrrrllrlrrrr}
+\toprule
+ & n_instances & drifts_per_1k & changes_per_1k & minority_pct & learn_best & learn_median & best_learner & best_family & best_G & best_bare & best_bare_G & OOB_gain & best_synthesis_gain & best_minus_best_bare \\
+dataset &  &  &  &  &  &  &  &  &  &  &  &  &  &  \\
+\midrule
+Twitter & 9090 & 2.970 & 3.190 & 15.710 & 0.411 & 0.062 & OOB & OOB / UOB & 0.642 & NB & 0.586 & 0.436 & 0.288 & 0.055 \\
+Spam & 9324 & 1.930 & 3.646 & 25.600 & 0.943 & 0.865 & ARF & bare, drift-adaptive & 0.929 & ARF & 0.929 & 0.008 & 0.020 & 0.000 \\
+Elec & 45312 & 1.677 & 2.384 & 42.450 & 0.873 & 0.779 & ARF & bare, drift-adaptive & 0.798 & ARF & 0.798 & 0.003 & 0.034 & 0.000 \\
+Census & 299284 & 1.554 & 1.838 & 6.200 & 0.749 & 0.328 & NB & NB & 0.808 & NB & 0.808 & 0.253 & 0.079 & 0.000 \\
+Poker & 359999 & 1.483 & 1.697 & 9.350 & 0.678 & 0.352 & OOB & OOB / UOB & 0.765 & SWT & 0.612 & 0.297 & 0.048 & 0.153 \\
+Insects & 355275 & 0.208 & 0.200 & 28.500 & 0.842 & 0.824 & VFC-SMOTE (ARF) & synthesis (VFC-SMOTE / C-SMOTE) & 0.870 & ARF & 0.864 & 0.027 & 0.035 & 0.006 \\
+KDDCup & 494021 & 0.130 & 0.460 & 19.690 & 0.999 & 0.998 & OzaBag & bare, drift-adaptive & 0.978 & OzaBag & 0.978 & -0.000 & 0.005 & 0.000 \\
+Covertype & 581012 & 0.078 & 0.134 & 0.470 & 0.845 & 0.776 & OOB & OOB / UOB & 0.720 & OzaBag & 0.672 & 0.048 & 0.013 & 0.048 \\
+CreditCard & 284807 & 0.004 & 0.067 & 0.170 & 0.821 & 0.683 & NB & NB & 0.889 & NB & 0.889 & 0.084 & 0.113 & 0.000 \\
+PAKDD & 50000 & 0.000 & 0.000 & 19.750 & 0.638 & 0.004 & OOB & OOB / UOB & 0.605 & NB & 0.574 & 0.582 & 0.472 & 0.030 \\
+AmazonEmployee & 32769 & 0.000 & 0.000 & 5.790 & 0.309 & 0.069 & OOB & OOB / UOB & 0.683 & NB & 0.531 & 0.416 & 0.274 & 0.153 \\
+GMSC & 150000 & 0.000 & 0.000 & 6.680 & 0.113 & 0.082 & UOB & OOB / UOB & 0.736 & SWT & 0.336 & 0.488 & 0.317 & 0.401 \\
+\bottomrule
+\end{tabular}

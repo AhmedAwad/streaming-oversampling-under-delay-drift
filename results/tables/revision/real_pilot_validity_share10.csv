@@ -1,0 +1,87 @@
+dataset,split,part,pilot_pick,G_pick,regret_vs_part_best,pick_minus_OOB,part_best
+Elec,quarter,Q1,OzaBag,0.8205,0.0124,0.0036,SWT
+Elec,quarter,Q2,OzaBag,0.7148,0.0569,-0.0127,C-SMOTE (ARF)
+Elec,quarter,Q3,OzaBag,0.7194,0.0398,-0.0203,SWT
+Elec,quarter,Q4,OzaBag,0.7841,0.0406,0.0146,ARF
+Elec,drift intervals after pilot,0-1,OzaBag,0.8142,0.0023,0.0178,UOB
+Elec,drift intervals after pilot,1-2,OzaBag,0.7759,0.0418,0.0187,VFC-SMOTE (SWT)
+Elec,drift intervals after pilot,2-5,OzaBag,0.7822,0.0247,-0.0202,ARF
+Elec,drift intervals after pilot,5-10,OzaBag,0.8485,0.0,0.0174,OzaBag
+Elec,drift intervals after pilot,10-20,OzaBag,0.7699,0.0384,-0.0082,ARF
+Elec,drift intervals after pilot,>20,OzaBag,0.7557,0.0318,-0.006,ARF
+Insects,quarter,Q1,C-SMOTE (ARF),0.8543,0.0028,0.0225,VFC-SMOTE (ARF)
+Insects,quarter,Q2,C-SMOTE (ARF),0.8499,0.002,0.0237,VFC-SMOTE (ARF)
+Insects,quarter,Q3,C-SMOTE (ARF),0.8689,0.0038,0.0009,VFC-SMOTE (ARF)
+Insects,quarter,Q4,C-SMOTE (ARF),0.8902,0.0004,0.0013,VFC-SMOTE (ARF)
+Insects,drift intervals after pilot,0-1,C-SMOTE (ARF),0.835,0.0033,0.0034,SWT
+Insects,drift intervals after pilot,1-2,C-SMOTE (ARF),0.8429,0.0,0.0205,C-SMOTE (ARF)
+Insects,drift intervals after pilot,2-5,C-SMOTE (ARF),0.8497,0.0003,0.016,VFC-SMOTE (ARF)
+Insects,drift intervals after pilot,5-10,C-SMOTE (ARF),0.8574,0.0009,0.0161,SWT
+Insects,drift intervals after pilot,10-20,C-SMOTE (ARF),0.6986,0.0942,-0.0565,VFC-SMOTE (NB)
+Insects,drift intervals after pilot,>20,C-SMOTE (ARF),0.878,0.0019,0.0102,VFC-SMOTE (ARF)
+PAKDD,quarter,Q1,VFC-SMOTE (NB),0.5365,0.0673,-0.0673,OOB
+PAKDD,quarter,Q2,VFC-SMOTE (NB),0.5326,0.0638,-0.0638,OOB
+PAKDD,quarter,Q3,VFC-SMOTE (NB),0.4673,0.1434,-0.1434,OOB
+PAKDD,quarter,Q4,VFC-SMOTE (NB),0.4785,0.1364,-0.1364,OOB
+CreditCard,quarter,Q1,NB,0.9085,0.0168,-0.0025,UOB
+CreditCard,quarter,Q2,NB,0.8875,0.0127,0.0072,UOB
+CreditCard,quarter,Q3,NB,0.8557,0.0253,0.0137,UOB
+CreditCard,quarter,Q4,NB,0.8931,0.0,0.0296,NB
+CreditCard,drift intervals after pilot,0-1,NB,0.8904,0.0127,0.0096,UOB
+KDDCup,quarter,Q1,VFC-SMOTE (NB),0.9074,0.0665,-0.0665,OOB
+KDDCup,quarter,Q3,VFC-SMOTE (NB),0.8793,0.1179,-0.1174,OzaBag
+KDDCup,quarter,Q4,VFC-SMOTE (NB),0.9379,0.0614,-0.0609,OzaBag
+KDDCup,drift intervals after pilot,0-1,VFC-SMOTE (NB),0.7894,0.193,-0.193,OOB
+KDDCup,drift intervals after pilot,2-5,VFC-SMOTE (NB),0.9709,0.0239,-0.0239,OOB
+KDDCup,drift intervals after pilot,5-10,VFC-SMOTE (NB),0.9557,0.0422,-0.0421,OzaBag
+KDDCup,drift intervals after pilot,10-20,VFC-SMOTE (NB),0.7927,0.1748,-0.1441,C-SMOTE (ARF)
+KDDCup,drift intervals after pilot,>20,VFC-SMOTE (NB),0.927,0.0718,-0.0712,OzaBag
+Covertype,quarter,Q2,OOB,0.8182,0.0327,0.0,NB
+Covertype,drift intervals after pilot,10-20,OOB,0.8182,0.0324,0.0,NB
+GMSC,quarter,Q1,OOB,0.7329,0.0,0.0,OOB
+GMSC,quarter,Q2,OOB,0.7246,0.0304,0.0,UOB
+GMSC,quarter,Q3,OOB,0.7348,0.0318,0.0,UOB
+GMSC,quarter,Q4,OOB,0.7404,0.0333,0.0,UOB
+AmazonEmployee,quarter,Q1,UOB,0.6704,0.0,0.0589,UOB
+AmazonEmployee,quarter,Q2,UOB,0.6815,0.0235,-0.0235,OOB
+AmazonEmployee,quarter,Q3,UOB,0.7051,0.0223,-0.0223,OOB
+AmazonEmployee,quarter,Q4,UOB,0.7082,0.0619,-0.0619,OOB
+Census,quarter,Q1,NB,0.7777,0.0,0.0606,NB
+Census,quarter,Q2,NB,0.7288,0.0,0.0954,NB
+Census,quarter,Q3,NB,0.7551,0.0,0.0535,NB
+Census,quarter,Q4,NB,0.6683,0.0,0.1391,NB
+Census,drift intervals after pilot,0-1,NB,0.7801,0.0,0.1117,NB
+Census,drift intervals after pilot,1-2,NB,0.6847,0.0,0.0371,NB
+Census,drift intervals after pilot,2-5,NB,0.759,0.0,0.0683,NB
+Census,drift intervals after pilot,5-10,NB,0.7836,0.0,0.0407,NB
+Census,drift intervals after pilot,10-20,NB,0.7851,0.0,0.0509,NB
+Census,drift intervals after pilot,>20,NB,0.829,0.0,0.1164,NB
+Poker,quarter,Q1,OOB,0.7798,0.0,0.0,OOB
+Poker,quarter,Q2,OOB,0.7434,0.0,0.0,OOB
+Poker,quarter,Q3,OOB,0.7342,0.0,0.0,OOB
+Poker,quarter,Q4,OOB,0.9031,0.0,0.0,OOB
+Poker,drift intervals after pilot,0-1,OOB,0.4289,0.0109,0.0,VFC-SMOTE (NB)
+Poker,drift intervals after pilot,1-2,OOB,0.577,0.0,0.0,OOB
+Poker,drift intervals after pilot,2-5,OOB,0.5554,0.0,0.0,OOB
+Poker,drift intervals after pilot,5-10,OOB,0.703,0.0,0.0,OOB
+Poker,drift intervals after pilot,10-20,OOB,0.8976,0.0,0.0,OOB
+Poker,drift intervals after pilot,>20,OOB,0.7754,0.0,0.0,OOB
+Spam,quarter,Q1,C-SMOTE (ARF),0.9348,0.0,0.0955,C-SMOTE (ARF)
+Spam,quarter,Q2,C-SMOTE (ARF),0.9052,0.0151,0.0374,VFC-SMOTE (NB)
+Spam,quarter,Q3,C-SMOTE (ARF),0.8964,0.0225,0.0252,ARF
+Spam,quarter,Q4,C-SMOTE (ARF),0.7689,0.1731,-0.0878,VFC-SMOTE (NB)
+Spam,drift intervals after pilot,0-1,C-SMOTE (ARF),0.8787,0.0091,0.2372,VFC-SMOTE (SWT)
+Spam,drift intervals after pilot,1-2,C-SMOTE (ARF),0.9469,0.0,0.1065,C-SMOTE (ARF)
+Spam,drift intervals after pilot,2-5,C-SMOTE (ARF),0.9114,0.0135,0.0153,VFC-SMOTE (NB)
+Spam,drift intervals after pilot,5-10,C-SMOTE (ARF),0.909,0.0014,0.0561,ARF
+Spam,drift intervals after pilot,10-20,C-SMOTE (ARF),0.8867,0.0528,-0.0041,SWT
+Twitter,quarter,Q1,OOB,0.6472,0.0189,0.0,UOB
+Twitter,quarter,Q2,OOB,0.6531,0.0249,0.0,UOB
+Twitter,quarter,Q3,OOB,0.6288,0.0,0.0,OOB
+Twitter,quarter,Q4,OOB,0.6422,0.0,0.0,OOB
+Twitter,drift intervals after pilot,0-1,OOB,0.6163,0.0017,0.0,NB
+Twitter,drift intervals after pilot,1-2,OOB,0.6639,0.0161,0.0,UOB
+Twitter,drift intervals after pilot,2-5,OOB,0.6593,0.0124,0.0,UOB
+Twitter,drift intervals after pilot,5-10,OOB,0.6448,0.043,0.0,UOB
+Twitter,drift intervals after pilot,10-20,OOB,0.6308,0.0,0.0,OOB
+Twitter,drift intervals after pilot,>20,OOB,0.6579,0.0,0.0,OOB

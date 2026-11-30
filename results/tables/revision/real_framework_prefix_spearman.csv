@@ -1,0 +1,145 @@
+prefix_pct,oversampler,base,proxy,outcome,n,spearman,p,p_holm
+10,VFC-SMOTE (ARF),ARF,own base,gain,11,-0.5091,0.1097,0.3292
+10,VFC-SMOTE (ARF),ARF,own base,gain / room,11,-0.6727,0.0233,0.0933
+10,VFC-SMOTE (ARF),ARF,NB,gain,11,-0.1182,0.7293,1.0
+10,VFC-SMOTE (ARF),ARF,NB,gain / room,11,-0.2545,0.45,1.0
+10,VFC-SMOTE (ARF),ARF,best bare,gain,11,-0.5273,0.0956,0.4778
+10,VFC-SMOTE (ARF),ARF,best bare,gain / room,11,-0.6545,0.0289,0.1299
+10,VFC-SMOTE (ARF),ARF,error drift /1k,gain,11,0.0456,0.8942,1.0
+10,VFC-SMOTE (ARF),ARF,error drift /1k,gain / room,11,-0.0501,0.8837,1.0
+10,VFC-SMOTE (HAT),HAT,own base,gain,12,-0.5874,0.0446,0.1942
+10,VFC-SMOTE (HAT),HAT,own base,gain / room,12,-0.6364,0.0261,0.0933
+10,VFC-SMOTE (HAT),HAT,NB,gain,12,-0.1958,0.5419,1.0
+10,VFC-SMOTE (HAT),HAT,NB,gain / room,12,-0.2517,0.4299,1.0
+10,VFC-SMOTE (HAT),HAT,best bare,gain,12,-0.4615,0.1309,0.4778
+10,VFC-SMOTE (HAT),HAT,best bare,gain / room,12,-0.5175,0.0849,0.2546
+10,VFC-SMOTE (HAT),HAT,error drift /1k,gain,12,-0.0916,0.7772,1.0
+10,VFC-SMOTE (HAT),HAT,error drift /1k,gain / room,12,-0.0423,0.8963,1.0
+10,VFC-SMOTE (KNN),KNN,own base,gain,12,-0.0979,0.7621,1.0
+10,VFC-SMOTE (KNN),KNN,own base,gain / room,12,0.1189,0.7129,1.0
+10,VFC-SMOTE (KNN),KNN,NB,gain,12,0.0839,0.7954,1.0
+10,VFC-SMOTE (KNN),KNN,NB,gain / room,12,0.2517,0.4299,1.0
+10,VFC-SMOTE (KNN),KNN,best bare,gain,12,-0.1259,0.6967,1.0
+10,VFC-SMOTE (KNN),KNN,best bare,gain / room,12,0.1189,0.7129,1.0
+10,VFC-SMOTE (KNN),KNN,error drift /1k,gain,12,0.1761,0.5841,1.0
+10,VFC-SMOTE (KNN),KNN,error drift /1k,gain / room,12,0.1408,0.6624,1.0
+10,VFC-SMOTE (NB),NB,own base,gain,12,-0.014,0.9656,1.0
+10,VFC-SMOTE (NB),NB,own base,gain / room,12,-0.1818,0.5717,1.0
+10,VFC-SMOTE (NB),NB,NB,gain,12,-0.014,0.9656,1.0
+10,VFC-SMOTE (NB),NB,NB,gain / room,12,-0.1818,0.5717,1.0
+10,VFC-SMOTE (NB),NB,best bare,gain,12,0.1678,0.6021,1.0
+10,VFC-SMOTE (NB),NB,best bare,gain / room,12,-0.0979,0.7621,1.0
+10,VFC-SMOTE (NB),NB,error drift /1k,gain,12,0.0,1.0,1.0
+10,VFC-SMOTE (NB),NB,error drift /1k,gain / room,12,0.0493,0.8791,1.0
+10,VFC-SMOTE (SWT),SWT,own base,gain,11,-0.7273,0.0112,0.0672
+10,VFC-SMOTE (SWT),SWT,own base,gain / room,11,-0.7727,0.0053,0.0318
+10,VFC-SMOTE (SWT),SWT,NB,gain,11,-0.1636,0.6307,1.0
+10,VFC-SMOTE (SWT),SWT,NB,gain / room,11,-0.3182,0.3403,1.0
+10,VFC-SMOTE (SWT),SWT,best bare,gain,11,-0.6,0.051,0.306
+10,VFC-SMOTE (SWT),SWT,best bare,gain / room,11,-0.7091,0.0146,0.0873
+10,VFC-SMOTE (SWT),SWT,error drift /1k,gain,11,-0.1458,0.6689,1.0
+10,VFC-SMOTE (SWT),SWT,error drift /1k,gain / room,11,-0.0774,0.8209,1.0
+10,C-SMOTE (ARF),ARF,own base,gain,11,-0.6273,0.0388,0.1942
+10,C-SMOTE (ARF),ARF,own base,gain / room,11,-0.7727,0.0053,0.0318
+10,C-SMOTE (ARF),ARF,NB,gain,11,-0.3182,0.3403,1.0
+10,C-SMOTE (ARF),ARF,NB,gain / room,11,-0.4909,0.1252,0.7512
+10,C-SMOTE (ARF),ARF,best bare,gain,11,-0.5,0.1173,0.4778
+10,C-SMOTE (ARF),ARF,best bare,gain / room,11,-0.6636,0.026,0.1299
+10,C-SMOTE (ARF),ARF,error drift /1k,gain,11,-0.1412,0.6787,1.0
+10,C-SMOTE (ARF),ARF,error drift /1k,gain / room,11,-0.1686,0.6203,1.0
+10,C-SMOTE (HAT),HAT,own base,gain,12,-0.8531,0.0004,0.0029
+10,C-SMOTE (HAT),HAT,own base,gain / room,12,-0.8462,0.0005,0.0036
+10,C-SMOTE (HAT),HAT,NB,gain,12,-0.4615,0.1309,0.9166
+10,C-SMOTE (HAT),HAT,NB,gain / room,12,-0.5175,0.0849,0.5941
+10,C-SMOTE (HAT),HAT,best bare,gain,12,-0.7063,0.0102,0.0717
+10,C-SMOTE (HAT),HAT,best bare,gain / room,12,-0.7133,0.0092,0.0644
+10,C-SMOTE (HAT),HAT,error drift /1k,gain,12,-0.1901,0.5539,1.0
+10,C-SMOTE (HAT),HAT,error drift /1k,gain / room,12,-0.1901,0.5539,1.0
+10,OOB,OzaBag,own base,gain,12,-0.9161,0.0,0.0003
+10,OOB,OzaBag,own base,gain / room,12,-0.9021,0.0001,0.0005
+10,OOB,OzaBag,NB,gain,12,-0.6713,0.0168,0.1515
+10,OOB,OzaBag,NB,gain / room,12,-0.7413,0.0058,0.0522
+10,OOB,OzaBag,best bare,gain,12,-0.8112,0.0014,0.0109
+10,OOB,OzaBag,best bare,gain / room,12,-0.8392,0.0006,0.0051
+10,OOB,OzaBag,error drift /1k,gain,12,-0.4155,0.1792,1.0
+10,OOB,OzaBag,error drift /1k,gain / room,12,-0.5141,0.0873,0.7856
+10,UOB,OzaBag,own base,gain,12,-0.9161,0.0,0.0003
+10,UOB,OzaBag,own base,gain / room,12,-0.8811,0.0002,0.0012
+10,UOB,OzaBag,NB,gain,12,-0.6224,0.0307,0.2454
+10,UOB,OzaBag,NB,gain / room,12,-0.6713,0.0168,0.1347
+10,UOB,OzaBag,best bare,gain,12,-0.8392,0.0006,0.0058
+10,UOB,OzaBag,best bare,gain / room,12,-0.9021,0.0001,0.0005
+10,UOB,OzaBag,error drift /1k,gain,12,-0.5211,0.0823,0.7408
+10,UOB,OzaBag,error drift /1k,gain / room,12,-0.4578,0.1345,1.0
+20,VFC-SMOTE (ARF),ARF,own base,gain,11,-0.4545,0.1601,0.4804
+20,VFC-SMOTE (ARF),ARF,own base,gain / room,11,-0.6636,0.026,0.1042
+20,VFC-SMOTE (ARF),ARF,NB,gain,11,-0.1909,0.5739,1.0
+20,VFC-SMOTE (ARF),ARF,NB,gain / room,11,-0.2727,0.4171,1.0
+20,VFC-SMOTE (ARF),ARF,best bare,gain,11,-0.4636,0.1509,0.7038
+20,VFC-SMOTE (ARF),ARF,best bare,gain / room,11,-0.5909,0.0556,0.357
+20,VFC-SMOTE (ARF),ARF,error drift /1k,gain,11,0.1139,0.7388,1.0
+20,VFC-SMOTE (ARF),ARF,error drift /1k,gain / room,11,-0.0501,0.8837,1.0
+20,VFC-SMOTE (HAT),HAT,own base,gain,12,-0.5804,0.0479,0.2802
+20,VFC-SMOTE (HAT),HAT,own base,gain / room,12,-0.5804,0.0479,0.1436
+20,VFC-SMOTE (HAT),HAT,NB,gain,12,-0.2308,0.4705,1.0
+20,VFC-SMOTE (HAT),HAT,NB,gain / room,12,-0.2937,0.3541,1.0
+20,VFC-SMOTE (HAT),HAT,best bare,gain,12,-0.4685,0.1245,0.7038
+20,VFC-SMOTE (HAT),HAT,best bare,gain / room,12,-0.5105,0.0899,0.4496
+20,VFC-SMOTE (HAT),HAT,error drift /1k,gain,12,-0.0986,0.7605,1.0
+20,VFC-SMOTE (HAT),HAT,error drift /1k,gain / room,12,-0.0211,0.948,1.0
+20,VFC-SMOTE (KNN),KNN,own base,gain,12,-0.021,0.9484,1.0
+20,VFC-SMOTE (KNN),KNN,own base,gain / room,12,0.2587,0.4168,0.8335
+20,VFC-SMOTE (KNN),KNN,NB,gain,12,-0.021,0.9484,1.0
+20,VFC-SMOTE (KNN),KNN,NB,gain / room,12,0.2448,0.4433,1.0
+20,VFC-SMOTE (KNN),KNN,best bare,gain,12,-0.2308,0.4705,0.9411
+20,VFC-SMOTE (KNN),KNN,best bare,gain / room,12,0.0839,0.7954,1.0
+20,VFC-SMOTE (KNN),KNN,error drift /1k,gain,12,0.1549,0.6307,1.0
+20,VFC-SMOTE (KNN),KNN,error drift /1k,gain / room,12,0.1338,0.6784,1.0
+20,VFC-SMOTE (NB),NB,own base,gain,12,-0.0559,0.8629,1.0
+20,VFC-SMOTE (NB),NB,own base,gain / room,12,-0.1469,0.6488,0.8335
+20,VFC-SMOTE (NB),NB,NB,gain,12,-0.0559,0.8629,1.0
+20,VFC-SMOTE (NB),NB,NB,gain / room,12,-0.1469,0.6488,1.0
+20,VFC-SMOTE (NB),NB,best bare,gain,12,0.042,0.897,0.9411
+20,VFC-SMOTE (NB),NB,best bare,gain / room,12,-0.0979,0.7621,1.0
+20,VFC-SMOTE (NB),NB,error drift /1k,gain,12,0.0,1.0,1.0
+20,VFC-SMOTE (NB),NB,error drift /1k,gain / room,12,0.1056,0.7439,1.0
+20,VFC-SMOTE (SWT),SWT,own base,gain,11,-0.6091,0.0467,0.2802
+20,VFC-SMOTE (SWT),SWT,own base,gain / room,11,-0.6818,0.0208,0.1042
+20,VFC-SMOTE (SWT),SWT,NB,gain,11,-0.1545,0.65,1.0
+20,VFC-SMOTE (SWT),SWT,NB,gain / room,11,-0.2909,0.3855,1.0
+20,VFC-SMOTE (SWT),SWT,best bare,gain,11,-0.5,0.1173,0.7038
+20,VFC-SMOTE (SWT),SWT,best bare,gain / room,11,-0.6,0.051,0.357
+20,VFC-SMOTE (SWT),SWT,error drift /1k,gain,11,-0.0456,0.8942,1.0
+20,VFC-SMOTE (SWT),SWT,error drift /1k,gain / room,11,-0.0364,0.9153,1.0
+20,C-SMOTE (ARF),ARF,own base,gain,11,-0.6091,0.0467,0.2802
+20,C-SMOTE (ARF),ARF,own base,gain / room,11,-0.7182,0.0128,0.0896
+20,C-SMOTE (ARF),ARF,NB,gain,11,-0.2636,0.4334,1.0
+20,C-SMOTE (ARF),ARF,NB,gain / room,11,-0.3818,0.2466,1.0
+20,C-SMOTE (ARF),ARF,best bare,gain,11,-0.3455,0.2981,0.8943
+20,C-SMOTE (ARF),ARF,best bare,gain / room,11,-0.4727,0.142,0.5238
+20,C-SMOTE (ARF),ARF,error drift /1k,gain,11,-0.1321,0.6986,1.0
+20,C-SMOTE (ARF),ARF,error drift /1k,gain / room,11,-0.205,0.5454,1.0
+20,C-SMOTE (HAT),HAT,own base,gain,12,-0.8112,0.0014,0.0095
+20,C-SMOTE (HAT),HAT,own base,gain / room,12,-0.6783,0.0153,0.0919
+20,C-SMOTE (HAT),HAT,NB,gain,12,-0.4545,0.1377,0.9636
+20,C-SMOTE (HAT),HAT,NB,gain / room,12,-0.3217,0.3079,1.0
+20,C-SMOTE (HAT),HAT,best bare,gain,12,-0.6294,0.0283,0.1982
+20,C-SMOTE (HAT),HAT,best bare,gain / room,12,-0.4615,0.1309,0.5238
+20,C-SMOTE (HAT),HAT,error drift /1k,gain,12,-0.1901,0.5539,1.0
+20,C-SMOTE (HAT),HAT,error drift /1k,gain / room,12,-0.2183,0.4955,1.0
+20,OOB,OzaBag,own base,gain,12,-0.9161,0.0,0.0003
+20,OOB,OzaBag,own base,gain / room,12,-0.8671,0.0003,0.0023
+20,OOB,OzaBag,NB,gain,12,-0.5944,0.0415,0.3737
+20,OOB,OzaBag,NB,gain / room,12,-0.7273,0.0074,0.0662
+20,OOB,OzaBag,best bare,gain,12,-0.7832,0.0026,0.0207
+20,OOB,OzaBag,best bare,gain / room,12,-0.8322,0.0008,0.0063
+20,OOB,OzaBag,error drift /1k,gain,12,-0.4155,0.1792,1.0
+20,OOB,OzaBag,error drift /1k,gain / room,12,-0.5423,0.0685,0.6169
+20,UOB,OzaBag,own base,gain,12,-0.9161,0.0,0.0003
+20,UOB,OzaBag,own base,gain / room,12,-0.8671,0.0003,0.0023
+20,UOB,OzaBag,NB,gain,12,-0.5874,0.0446,0.3737
+20,UOB,OzaBag,NB,gain / room,12,-0.7063,0.0102,0.082
+20,UOB,OzaBag,best bare,gain,12,-0.8322,0.0008,0.0071
+20,UOB,OzaBag,best bare,gain / room,12,-0.9161,0.0,0.0003
+20,UOB,OzaBag,error drift /1k,gain,12,-0.5211,0.0823,0.7408
+20,UOB,OzaBag,error drift /1k,gain / room,12,-0.4718,0.1215,0.9716

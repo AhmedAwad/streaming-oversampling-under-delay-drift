@@ -1,0 +1,10 @@
+oversampler,base,n_datasets,geo_mean_ratio,median_ratio,min_ratio,min_dataset,max_ratio,max_dataset
+VFC-SMOTE (ARF),ARF,11,1.93,1.77,1.56,Poker,3.06,KDDCup
+VFC-SMOTE (HAT),HAT,12,10.22,10.17,3.6,Poker,114.3,AmazonEmployee
+VFC-SMOTE (KNN),KNN,12,6.66,5.02,3.13,CreditCard,247.1,AmazonEmployee
+VFC-SMOTE (NB),NB,12,15.62,12.49,2.41,CreditCard,1383.33,AmazonEmployee
+VFC-SMOTE (SWT),SWT,11,1.76,1.67,1.42,Census,2.62,KDDCup
+C-SMOTE (ARF),ARF,11,2.09,1.92,1.04,KDDCup,6.12,CreditCard
+C-SMOTE (HAT),HAT,12,15.54,7.82,1.04,KDDCup,147.34,PAKDD
+OOB,OzaBag,12,1.46,1.47,1.12,AmazonEmployee,1.66,Census
+UOB,OzaBag,12,1.02,1.18,0.38,AmazonEmployee,1.62,Spam

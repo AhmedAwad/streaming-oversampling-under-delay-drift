@@ -1,0 +1,29 @@
+prefix_pct,rule,threshold,scored_on,n,mean_regret,max_regret,within_0.01_of_best,choices
+10,always OOB,none,all 12,12,0.0242,0.1099,5,
+10,always UOB,none,all 12,12,0.0886,0.3141,4,
+10,always NB,none,all 12,12,0.1209,0.5883,2,
+10,always HAT,none,all 12,12,0.2626,0.5416,0,
+10,always ARF,none,all 12,11,0.2088,0.5629,4,
+10,prefix-best (any learner),none,all 12,12,0.0235,0.077,5,
+10,prefix-best bare learner,none,all 12,12,0.0944,0.4293,3,
+10,two-branch,leave-one-dataset-out,all 12,12,0.0389,0.2115,5,Elec:OOB; Insects:ARF; PAKDD:OOB; CreditCard:OOB; KDDCup:NB; Covertype:OzaBag; GMSC:OOB; AmazonEmployee:OOB; Census:OOB; Poker:OOB; Spam:OOB; Twitter:OOB
+10,two-branch,fit on original six (thr 1.01),added six,6,0.0291,0.1099,3,GMSC:OOB; AmazonEmployee:OOB; Census:OOB; Poker:OOB; Spam:OOB; Twitter:OOB
+10,two-branch,in-sample (thr 0.92),all 12,12,0.0216,0.1099,6,
+10,three-branch (V1),leave-one-dataset-out,all 12,12,0.0179,0.1099,6,Elec:OzaBag; Insects:ARF; PAKDD:OOB; CreditCard:NB; KDDCup:NB; Covertype:NB; GMSC:OOB; AmazonEmployee:UOB; Census:OOB; Poker:OOB; Spam:ARF; Twitter:OOB
+10,three-branch (V1),fit on original six (thr 0.87),added six,6,0.0233,0.1099,3,GMSC:OOB; AmazonEmployee:UOB; Census:OOB; Poker:OOB; Spam:ARF; Twitter:OOB
+10,three-branch (V1),in-sample (thr 0.87),all 12,12,0.0168,0.1099,7,
+10,always OOB,none,added six,6,0.0291,0.1099,3,
+20,always OOB,none,all 12,12,0.0266,0.1315,5,
+20,always UOB,none,all 12,12,0.0904,0.3202,4,
+20,always NB,none,all 12,12,0.1242,0.6033,2,
+20,always HAT,none,all 12,12,0.2675,0.5382,0,
+20,always ARF,none,all 12,11,0.2099,0.5626,4,
+20,prefix-best (any learner),none,all 12,12,0.0121,0.0546,8,
+20,prefix-best bare learner,none,all 12,12,0.0913,0.4593,5,
+20,two-branch,leave-one-dataset-out,all 12,12,0.0375,0.2105,6,Elec:OOB; Insects:ARF; PAKDD:NB; CreditCard:OOB; KDDCup:OzaBag; Covertype:OzaBag; GMSC:OOB; AmazonEmployee:OOB; Census:OOB; Poker:OOB; Spam:ARF; Twitter:OOB
+20,two-branch,fit on original six (thr 0.93),added six,6,0.0269,0.1315,4,GMSC:OOB; AmazonEmployee:OOB; Census:OOB; Poker:OOB; Spam:ARF; Twitter:OOB
+20,two-branch,in-sample (thr 0.93),all 12,12,0.0228,0.1315,7,
+20,three-branch (V1),leave-one-dataset-out,all 12,12,0.024,0.1315,6,Elec:UOB; Insects:ARF; PAKDD:NB; CreditCard:UOB; KDDCup:NB; Covertype:NB; GMSC:OOB; AmazonEmployee:UOB; Census:OOB; Poker:OOB; Spam:ARF; Twitter:UOB
+20,three-branch (V1),fit on original six (thr 0.88),added six,6,0.0327,0.1315,3,GMSC:OOB; AmazonEmployee:UOB; Census:OOB; Poker:OOB; Spam:ARF; Twitter:UOB
+20,three-branch (V1),in-sample (thr 0.88),all 12,12,0.0212,0.1315,7,
+20,always OOB,none,added six,6,0.0338,0.1315,3,
