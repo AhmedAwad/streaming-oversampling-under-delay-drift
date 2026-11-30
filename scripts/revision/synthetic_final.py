@@ -46,7 +46,7 @@ PAIRS = [("VFCSMOTE_ARF", "ARF"), ("VFCSMOTE_HAT", "HAT"), ("VFCSMOTE_KNN", "KNN
          ("CSMOTE_HAT", "HAT"), ("OOB", "OzaBag"), ("UOB", "OzaBag")]
 BASE_OF = dict(PAIRS)
 LABEL = {"VFCSMOTE_ARF": "VFC-SMOTE (ARF)", "VFCSMOTE_HAT": "VFC-SMOTE (HAT)",
-         "VFCSMOTE_KNN": "VFC-SMOTE (KNN)", "VFCSMOTE_NV": "VFC-SMOTE (NV)",
+         "VFCSMOTE_KNN": "VFC-SMOTE (KNN)", "VFCSMOTE_NV": "VFC-SMOTE (NB)", "NV": "NB",
          "VFCSMOTE_SWT": "VFC-SMOTE (SWT)", "CSMOTE": "C-SMOTE (ARF)",
          "CSMOTE_HAT": "C-SMOTE (HAT)", "RB": "RB (inactive)"}
 lab = lambda l: LABEL.get(l, l)
@@ -229,7 +229,13 @@ if __name__ == "__main__":
     pm = par.groupby("learner")[["refined_gmean", "replay_ratio", "ms_per_inst"]].mean()
     pm["pareto_replays_all_rho"] = par.groupby("learner").pareto_replays.all()
     pm["pareto_cpu_all_rho"] = par.groupby("learner").pareto_cpu.all()
+    pm["rel_cost"] = pm.ms_per_inst / pm.ms_per_inst.min()          # CPU time relative to the cheapest learner
     print(pm.loc[[l for l in ORDER if l in pm.index]].round(3).to_string())
+    # time of each oversampler relative to its own base (mean over streams and rho > 0)
+    lg["time_ratio_to_base"] = [pm.ms_per_inst[o] / pm.ms_per_inst[b] for o, b in PAIRS]
+    lg["replay_ratio"] = [pm.replay_ratio[o] for o, b in PAIRS]
+    save(lg.round(4), "synthetic_level_gain", index=False)
+    print("\n=== level gain with time ratio to own base ===\n", lg.round(3).to_string(index=False))
 
     # ================= figures =================
     xs = np.arange(4)
@@ -266,7 +272,7 @@ if __name__ == "__main__":
             ax.text(0.272, y, r.sig, va="center", fontsize=9, color=INK)
             ax.text(-0.118, y, f"ρ={rho:g}", va="center", fontsize=7.5, color=INK2)
             y += 1
-        yt.append(y - 2); yl.append(f"{lab(o)}\nvs {b}"); y += 0.8
+        yt.append(y - 2); yl.append(f"{lab(o)}\nvs {lab(b)}"); y += 0.8
     ax.axvline(0, color=INK2, lw=0.8)
     ax.set_yticks(yt); ax.set_yticklabels(yl, color=INK, fontsize=8.5); ax.tick_params(axis="y", length=0)
     ax.set_xlim(-0.12, 0.29); ax.set_xlabel("DiD = ΔG(oversampler) − ΔG(base), mean and 95% CI over 12 streams")
@@ -286,8 +292,8 @@ if __name__ == "__main__":
             "CSMOTE_HAT": (0, -14, "center"), "CSMOTE": (0, -14, "center"), "VFCSMOTE_SWT": (0, 8, "center"),
             "ARF": (-7, 4, "right"), "VFCSMOTE_KNN": (0, -14, "center")}]
     fig, axes = plt.subplots(1, 2, figsize=(12.5, 4.6), sharey=True)
-    for ax, off, (cx, flag, xl, logx) in zip(axes, OFF, [("replay_ratio", "pareto_replays_all_rho", "replayed instances per stream instance (V1 cost axis)", False),
-                                               ("ms_per_inst", "pareto_cpu_all_rho", "CPU time per instance, ms (log scale)", True)]):
+    for ax, off, (cx, flag, xl, logx) in zip(axes, OFF, [("replay_ratio", "pareto_replays_all_rho", "replayed instances per stream instance", False),
+                                               ("rel_cost", "pareto_cpu_all_rho", "CPU time per instance relative to the cheapest learner, NB = 1 (log scale)", True)]):
         fr = pmx[pmx[flag]].sort_values(cx)
         ax.step(fr[cx], fr.refined_gmean, where="post", color=INK2, lw=1, ls=(0, (3, 2)), zorder=1)
         for _, r in pmx.iterrows():
@@ -304,7 +310,7 @@ if __name__ == "__main__":
         for k in ("top", "right"): ax.spines[k].set_visible(False)
     axes[0].set_ylabel("refined G-mean (mean over ρ > 0)")
     axes[0].set_title("Pareto front on replay count", loc="left", fontsize=10, fontweight="bold")
-    axes[1].set_title("Pareto front on measured CPU cost", loc="left", fontsize=10, fontweight="bold")
+    axes[1].set_title("Pareto front on measured CPU time (relative)", loc="left", fontsize=10, fontweight="bold")
     fig.legend(handles=[Line2D([], [], marker="o", ls="", color=INK2, label="bare learner"),
                         Line2D([], [], marker="D", ls="", color=INK2, label="VFC-SMOTE"),
                         Line2D([], [], marker="s", ls="", color=INK2, label="other oversampler"),

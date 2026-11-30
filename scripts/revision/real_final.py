@@ -275,6 +275,9 @@ if __name__ == "__main__":
         rows.append((l, len(d), d.mean(), d.median(), int((d < 0).sum()), wil(d), rank_biserial(d)))
     rq1 = pd.DataFrame(rows, columns=["learner", "n_datasets", "mean_change", "median_change", "datasets_lower", "p", "rank_biserial"])
     rq1["p_holm"] = holm(rq1.p)
+    act = ~rq1.learner.isin(INACTIVE)                       # family used in the paper: the 15 active learners
+    rq1["p_holm_active"] = np.nan
+    rq1.loc[act, "p_holm_active"] = holm(rq1.p[act])
     save(rq1.round(4), "rq1_tests", index=False)
     print("\n=== RQ1: change in arrival G-mean from delta=%g%% to delta=%g%% ===\n" % (DELTAS[0], DELTAS[-1]), rq1.round(4).to_string(index=False))
 
