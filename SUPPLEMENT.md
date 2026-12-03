@@ -1,6 +1,6 @@
 # Supplementary material
 
-Supplement to *"When Does Oversampling Help? Imbalanced Data Streams Under Label Delay and Concept Drift"*.
+Supplement to *"Does Oversampling Pay Off on Imbalanced Drifting Streams with Delayed Labels?"*.
 The paper refers to the items below as **S1–S10**. Every table is given as CSV and, where a typeset version exists,
 as LaTeX (`.tex`, same name). All files are produced by the scripts in [`scripts/revision/`](scripts/revision/)
 (see [`scripts/README.md`](scripts/README.md) for how to regenerate them).
