@@ -1,0 +1,13 @@
+dataset,pilot_minority_recall_OzaBag,OOB_gain_on_rest
+GMSC,0.004,0.489
+PAKDD,0.012,0.592
+AmazonEmployee,0.022,0.431
+Twitter,0.104,0.454
+Poker,0.188,0.298
+Census,0.294,0.254
+CreditCard,0.636,0.078
+Covertype,0.76,0.05
+Insects,0.856,0.028
+Elec,0.888,0.003
+Spam,0.994,0.009
+KDDCup,1.0,-0.0

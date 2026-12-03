@@ -178,6 +178,9 @@ if __name__ == "__main__":
                          wil(w.loc[l][2.0] - w.loc[l][0.0])) for l in ORDER],
                        columns=["learner", "mean_change_rho0_to_2", "streams_lower", "p"])
     rq1["p_holm"] = holm(rq1.p)
+    act = ~rq1.learner.isin(INACTIVE)                       # family used in the paper: the 15 active learners
+    rq1["p_holm_active"] = np.nan
+    rq1.loc[act, "p_holm_active"] = holm(rq1.p[act])
     # ---- RQ2: dG > 0 ?
     rq2 = pd.DataFrame([(l, r, sub.dG.mean(), int((sub.dG > 0).sum()), wil(sub.dG))
                         for (l, r), sub in s[s.rho > 0].groupby(["learner", "rho"])],
@@ -227,12 +230,19 @@ if __name__ == "__main__":
     for rho, sub in par.groupby("rho"):
         print(f"rho={rho}: replays -> {sorted(sub[sub.pareto_replays].learner)} | CPU -> {sorted(sub[sub.pareto_cpu].learner)}")
     pm = par.groupby("learner")[["refined_gmean", "replay_ratio", "ms_per_inst"]].mean()
-    pm["pareto_replays_all_rho"] = par.groupby("learner").pareto_replays.all()
-    pm["pareto_cpu_all_rho"] = par.groupby("learner").pareto_cpu.all()
-    pm["rel_cost"] = pm.ms_per_inst / pm.ms_per_inst.min()          # CPU time relative to the cheapest learner
+    every_rho = {"replays": set(par.groupby("learner").pareto_replays.all().pipe(lambda x: x[x].index)),
+                 "cpu": set(par.groupby("learner").pareto_cpu.all().pipe(lambda x: x[x].index))}
+    # time per stream; relative figures are geometric means over streams of per-stream ratios (same definition as the real track)
+    ms = (s[(s.rho > 0) & ~s.learner.isin(INACTIVE)].groupby(["stream", "learner"]).ms_per_inst.mean().unstack("learner"))
+    pm["rel_cost"] = np.exp(np.log(ms.div(ms.min(axis=1), axis=0)).mean())      # CPU time relative to the cheapest learner
+    # "not dominated" on the averages over the delays (the definition used for both tracks in the paper)
+    pm["pareto_replays_all_rho"] = pareto(pm, "replay_ratio", "refined_gmean")
+    pm["pareto_cpu_all_rho"] = pareto(pm, "rel_cost", "refined_gmean")
+    print("not dominated on the averages: replays", sorted(pm[pm.pareto_replays_all_rho].index), "| cpu", sorted(pm[pm.pareto_cpu_all_rho].index))
+    print("Pareto-optimal at every rho:    replays", sorted(every_rho["replays"]), "| cpu", sorted(every_rho["cpu"]))
     print(pm.loc[[l for l in ORDER if l in pm.index]].round(3).to_string())
-    # time of each oversampler relative to its own base (mean over streams and rho > 0)
-    lg["time_ratio_to_base"] = [pm.ms_per_inst[o] / pm.ms_per_inst[b] for o, b in PAIRS]
+    # time of each oversampler relative to its own base (geometric mean over streams of the per-stream ratio)
+    lg["time_ratio_to_base"] = [float(np.exp(np.log(ms[o] / ms[b]).mean())) for o, b in PAIRS]
     lg["replay_ratio"] = [pm.replay_ratio[o] for o, b in PAIRS]
     save(lg.round(4), "synthetic_level_gain", index=False)
     print("\n=== level gain with time ratio to own base ===\n", lg.round(3).to_string(index=False))
@@ -314,7 +324,7 @@ if __name__ == "__main__":
     fig.legend(handles=[Line2D([], [], marker="o", ls="", color=INK2, label="bare learner"),
                         Line2D([], [], marker="D", ls="", color=INK2, label="VFC-SMOTE"),
                         Line2D([], [], marker="s", ls="", color=INK2, label="other oversampler"),
-                        Line2D([], [], marker="o", ls="", mfc="white", mec=INK, label="Pareto-optimal at every ρ (outlined)")],
+                        Line2D([], [], marker="o", ls="", mfc="white", mec=INK, label="not dominated (outlined)")],
                frameon=False, fontsize=8, loc="lower center", ncol=4, bbox_to_anchor=(0.5, -0.04))
     fig.tight_layout(rect=(0, 0.03, 1, 1))
     for ext in ("png", "pdf"): fig.savefig(FIG / f"synthetic_rq4_pareto.{ext}", dpi=200, bbox_inches="tight")

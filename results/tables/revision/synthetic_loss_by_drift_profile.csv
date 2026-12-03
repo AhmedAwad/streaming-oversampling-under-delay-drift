@@ -1,0 +1,4 @@
+delay_level,loss_abrupt,loss_gradual,difference,pairs_abrupt_larger,pairs,p
+0.25,0.0377,0.0216,0.0161,6,6,0.0312
+1.0,0.1608,0.1338,0.027,6,6,0.0312
+2.0,0.3222,0.2907,0.0315,6,6,0.0312
