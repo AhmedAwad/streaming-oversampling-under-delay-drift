@@ -31,7 +31,7 @@ Learner names in the files: `NV` = naive Bayes (NB in the paper), `VFCSMOTE_X` =
 | `rq2_per_learner.csv` | Re-evaluation gain tested once per learner on its mean over the delays, synthetic and real tracks (the test quoted in the paper) |
 | `synthetic_loss_by_drift_profile.csv` | Loss under delay on abrupt against gradual streams at the same delay, over the six matched pairs |
 | `gain_at_arrival_by_delay.csv` | Gain of each oversampler over its base on the predictions issued at arrival, per delay, synthetic and real tracks |
-| `synthetic_did` | Difference-in-differences of each oversampler against its base (27 cells, with intervals) |
+| `synthetic_did` | Gain lost at arrival for each oversampler against its base: its gain after re-evaluation minus its gain at arrival, also called the difference-in-differences (27 cells, with intervals) |
 | `synthetic_level_gain` | Gain of each oversampler over its base after re-evaluation, time ratio to the base, replay ratio |
 | `synthetic_pareto` | Re-evaluated G-mean, replay ratio, mean time per instance and Pareto status per learner and delay |
 
@@ -54,8 +54,8 @@ Learner names in the files: `NV` = naive Bayes (NB in the paper), `VFCSMOTE_X` =
 | `real_gain_arrival`, `real_gain_arrival_by_dataset` | Each oversampler against its base at arrival, on all streams both completed: gain, datasets won and lost, tests, effect size, wins/ties/losses per dataset-by-delay cell; per dataset |
 | `real_gain_refined`, `real_gain_refined_by_dataset` | The same after re-evaluation |
 | `real_level_gain_common.csv` | Gain after re-evaluation and time ratio on the eleven streams that every learner completed (gain and time columns of Table 3) |
-| `real_did` | Difference-in-differences per pair and delay (27 cells) |
-| `real_did_intervals.csv` | The same with 95% intervals, as drawn in the paper's difference-in-differences figure (`figures/revision/did_synthetic_real.pdf`) |
+| `real_did` | Gain lost at arrival (difference-in-differences) per pair and delay (27 cells) |
+| `real_did_intervals.csv` | The same with 95% intervals, as drawn in the paper's figure of the gain lost at arrival (`figures/revision/gain_lost_synthetic.pdf`, `figures/revision/gain_lost_real.pdf`) |
 | `real_reeval_base_vs_oversampler` | Re-evaluated base learner against the oversampler at arrival |
 | `gain_at_arrival_by_delay.csv` | Gain at arrival per delay (also listed under S2) |
 

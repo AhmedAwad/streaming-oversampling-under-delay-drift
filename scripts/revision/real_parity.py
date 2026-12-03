@@ -231,14 +231,17 @@ if __name__ == "__main__":
     for ext in ("png", "pdf"): fig.savefig(FIG / f"real_rq3_did.{ext}", dpi=200, bbox_inches="tight")
     plt.close(fig)
 
-    # ------------------------------------------------------------------ Figure: both DiD forests side by side (the one used in the paper)
+    # ------------------------------------------------------------------ Figures: gain lost at arrival, one file per track
+    # (used as two subfigures in the paper). gain lost at arrival = gain over the base after re-evaluation minus gain at
+    # arrival = dG(oversampler) - dG(base). ** Holm-adjusted p < 0.05, * unadjusted p < 0.05 (explained in the caption).
     sd = pd.read_csv(TAB / "synthetic_did.csv")
     sd["sig"] = np.where(sd.p_holm < 0.05, "**", np.where(sd.p < 0.05, "*", ""))
     save(did.round(4), "real_did_intervals", index=False)
-    fig, axes = plt.subplots(1, 2, figsize=(12.4, 6.0), sharey=True)
-    for ax, (title, data, key, levels, fmt) in zip(axes, [
-            ("Synthetic streams", sd, "rho", [0.25, 1.0, 2.0], "ρ={:g}"), ("Real streams", did, "delta", [0.1, 0.5, 1.0], "δ={:g}%")]):
-        lo_x = data.ci_lo.min() - 0.035; hi_x = data.ci_hi.max() + 0.03
+    for name, data, key, levels, fmt in [("gain_lost_synthetic", sd, "rho", [0.25, 1.0, 2.0], "ρ={:g}"),
+                                         ("gain_lost_real", did, "delta", [0.1, 0.5, 1.0], "δ={:g}%")]:
+        fig, ax = plt.subplots(figsize=(6.4, 6.0))
+        span = data.ci_hi.max() - data.ci_lo.min()
+        lo_x = data.ci_lo.min() - 0.13 * span; hi_x = data.ci_hi.max() + 0.10 * span
         y = 0; yt, yl = [], []
         for o, b in PAIRS[::-1]:
             for k, lv in enumerate(levels[::-1]):
@@ -246,20 +249,20 @@ if __name__ == "__main__":
                 al = [1.0, 0.7, 0.45][k]
                 ax.plot([r.ci_lo, r.ci_hi], [y, y], color=col(o), lw=2, alpha=al, solid_capstyle="round")
                 ax.plot(r.mean_DiD, y, "o", ms=6, color=col(o), alpha=al, mec="white", mew=1)
-                ax.text(hi_x - 0.004, y, r.sig, va="center", ha="right", fontsize=9, color=INK)
-                ax.text(lo_x + 0.002, y, fmt.format(lv), va="center", fontsize=7, color=INK2)
+                ax.annotate(r.sig, (r.ci_hi, y), xytext=(5, -2.5), textcoords="offset points", va="center", ha="left",
+                            fontsize=10, color=INK)
+                ax.text(lo_x + 0.01 * span, y, fmt.format(lv), va="center", fontsize=7.5, color=INK2)
                 y += 1
             yt.append(y - 2); yl.append(f"{lab(o)}\nvs {lab(b)}"); y += 0.8
         ax.axvline(0, color=INK2, lw=0.8)
-        ax.set_yticks(yt); ax.set_yticklabels(yl, color=INK, fontsize=8.5); ax.tick_params(axis="y", length=0)
-        ax.set_xlim(lo_x, hi_x); ax.set_title(title, loc="left", fontsize=10, fontweight="bold")
-        ax.set_xlabel("ΔG(oversampler) − ΔG(base), mean and 95% interval")
+        ax.set_yticks(yt); ax.set_yticklabels(yl, color=INK, fontsize=9); ax.tick_params(axis="y", length=0)
+        ax.set_xlim(lo_x, hi_x)
+        ax.set_xlabel("gain lost at arrival: gain after re-evaluation − gain at arrival")
         ax.grid(True, axis="x", color=GRID, lw=0.6); ax.set_axisbelow(True)
         for k in ("top", "right", "left"): ax.spines[k].set_visible(False)
-    fig.text(0.99, 0.985, "** Holm-adjusted p < 0.05     * unadjusted p < 0.05", ha="right", va="top", fontsize=8.5, color=INK2)
-    fig.tight_layout(rect=(0, 0, 1, 0.965))
-    for ext in ("png", "pdf"): fig.savefig(FIG / f"did_synthetic_real.{ext}", dpi=200, bbox_inches="tight")
-    plt.close(fig)
+        fig.tight_layout()
+        for ext in ("png", "pdf"): fig.savefig(FIG / f"{name}.{ext}", dpi=200, bbox_inches="tight")
+        plt.close(fig)
 
     # ------------------------------------------------------------------ Figure: accuracy against cost (counterpart of synthetic_rq4_pareto)
     sc = s[s.dataset.isin(COMMON)].copy()
