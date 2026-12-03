@@ -48,10 +48,11 @@ Learner names in the files: `NV` = naive Bayes (NB in the paper), `VFCSMOTE_X` =
 
 | File | Content |
 |---|---|
-| `real_gain_arrival`, `real_gain_arrival_by_dataset` | Gain at arrival, tests, wins/ties/losses per cell; per dataset |
+| `real_gain_arrival`, `real_gain_arrival_by_dataset` | Each oversampler against its base at arrival, on all streams both completed: gain, datasets won and lost, tests, effect size, wins/ties/losses per dataset-by-delay cell; per dataset |
 | `real_gain_refined`, `real_gain_refined_by_dataset` | The same after re-evaluation |
 | `real_level_gain_common.csv` | Gain after re-evaluation and time ratio on the eleven streams that every learner completed (gain and time columns of Table 3) |
 | `real_did` | Difference-in-differences per pair and delay (27 cells) |
+| `real_did_intervals.csv` | The same with 95% intervals, as drawn in the paper's difference-in-differences figure (`figures/revision/did_synthetic_real.pdf`) |
 | `real_reeval_base_vs_oversampler` | Re-evaluated base learner against the oversampler at arrival |
 
 ## S5. Real streams: mean cost (paper: Section 5.3, Table 4)

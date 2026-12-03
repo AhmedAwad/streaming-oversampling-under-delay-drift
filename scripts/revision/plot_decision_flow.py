@@ -52,26 +52,26 @@ box(CX, 13.55, 5.0, 0.75, "Imbalanced data stream with delayed labels")
 arrow((CX, 13.17), (CX, 12.72))
 
 # standing mechanism: re-evaluation
-box(CX, 11.8, 5.8, 1.8, "Re-evaluate each prediction when its label arrives\nequals the no-delay prediction, for any delay length\nrecovers the delay loss for every learner\n(up to 0.47 G-mean; nothing to recover without drift)", fill=FILL_OUT)
+box(CX, 11.8, 5.8, 1.8, "Re-evaluate each prediction when its label arrives\nwith labels in order, equals the no-delay prediction\nfor any delay length: removes the effect of delay\nfrom the assessment of a learner", fill=FILL_OUT)
 arrow((CX, 10.9), (CX, 10.4))
 
 # pilot, scored with re-evaluated predictions
-box(CX, 9.65, 5.8, 1.5, "Short pilot on the start of the stream\nrun a bare learner, without oversampling\nminority-class recall of its re-evaluated predictions")
+box(CX, 9.65, 5.8, 1.5, "Short pilot on the start of the stream\nrun a plain learner, without oversampling\nminority-class recall of its re-evaluated predictions")
 arrow((CX, 8.9), (CX, 8.42))
 
 # decision: learnability
-diamond(CX, 7.2, 2.45, 1.22, "Does the bare learner\nalready recall the\nminority class well?")
+diamond(CX, 7.2, 2.45, 1.22, "Does the plain learner\nalready recall the\nminority class well?")
 elbow((CX - 2.45, 7.2), (LX, 7.2), (LX, 5.83), "yes", (LX + 0.38, 6.5))
 elbow((CX + 2.45, 7.2), (RX, 7.2), (RX, 5.83), "no, or in doubt", (RX + 1.05, 6.5))
-box(LX, 5.1, 3.4, 1.45, "Do not oversample\nkeep the bare learner\noversampling adds little here", fill=FILL_OUT)
-box(RX, 5.1, 3.4, 1.45, "Oversample with OOB\nconsistent gain on real data\nabout 1.5× the cost of its base", fill=FILL_OUT)
+box(LX, 5.1, 3.4, 1.45, "Do not oversample\nkeep the plain learner\noversampling adds little here", fill=FILL_OUT)
+box(RX, 5.1, 3.4, 1.45, "Oversample with OOB\nconsistent gain on real data\nat a moderate additional cost", fill=FILL_OUT)
 
 # side notes (what does NOT enter the decision)
 ax.text(NX, 13.55, "Excluded from the decision", ha="center", va="center", fontsize=9, color=INK, fontweight="bold")
 box(NX, 12.1, 3.3, 1.5, "Synthetic benchmarks\ntheir ranking does not\ncarry over to real streams", fill=FILL_NOTE, dashed=True)
 box(NX, 10.3, 3.3, 1.5, "Delay length, drift density\ndo not change whether\nto oversample", fill=FILL_NOTE, dashed=True)
 box(NX, 8.5, 3.3, 1.5, "Picking a learner from the pilot\nunreliable unless the pilot\nis a large part of the stream", fill=FILL_NOTE, dashed=True)
-box(NX, 5.83, 3.3, 2.9, "VFC-SMOTE, C-SMOTE\nno reliable accuracy gain\n2–16× the cost of the base\nC-SMOTE memory grows with the\nlongest stretch without drift\npauses of seconds to minutes", fill=FILL_NOTE, dashed=True)
+box(NX, 5.83, 3.3, 2.9, "VFC-SMOTE, C-SMOTE\nno reliable accuracy gain\nseveral times the cost of the base\nC-SMOTE memory grows with the\nlongest stretch without drift\nlong pauses on single instances", fill=FILL_NOTE, dashed=True)
 
 fig.tight_layout(pad=0.3)
 FIG.mkdir(parents=True, exist_ok=True)
