@@ -9,31 +9,32 @@ figures, and statistical tests.
 
 ## 1. Project scope
 
-This paper benchmarks 15 streaming binary classifiers — 6 bare learners (ARF, HAT, KNN,
-NV, SWT, OzaBag) and 9 oversamplers (CSMOTE, RB, OOB, UOB, plus VFCSMOTE paired with each
-bare except OzaBag) — under the joint pressure of label delay, class imbalance, and
-concept drift. The empirical scope covers 6 synthetic streams (SEA abrupt and gradual at
-three imbalance ratios) at three delay‑to‑drift ratios ρ ∈ {0.25, 1.0, 2.0}, and 6 real
-datasets (Covertype, CreditCard, Elec, Insects‑Abrupt‑imbalanced, KDDCup, PAKDD) at three
-delay levels δ ∈ {0.1%, 0.5%, 1.0%}. For every (stream, learner, delay) cell, G‑mean is
-measured both at arrival time and after a K = 100 re‑evaluation window, and the two are
-analysed along four research questions: whether delay degrades arrival G‑mean (**RQ1**),
-whether re‑evaluation recovers the loss (**RQ2**), whether oversampling adds a marginal
-contribution beyond re‑evaluation via Difference‑in‑Differences (**RQ3**, with two‑sided
-Wilcoxon signed‑rank tests), and which complete configurations are Pareto‑optimal in
-refined G‑mean against replay overhead (**RQ4**).
+The study asks when oversampling helps on imbalanced data streams whose labels arrive late and whose
+concept drifts. It compares 15 stream learners: 6 plain learners (ARF, HAT, KNN, NB, SWT, OzaBag) and
+9 oversamplers (VFC-SMOTE on five base learners, C-SMOTE on ARF and on HAT, OOB, UOB), each oversampler
+against its own base learner. RebalanceStream was also run but stayed inactive and is left out of the
+comparisons.
 
-The analytical lens is a two‑channel decomposition: a *recovery channel* (re‑evaluation,
-available to any learner at zero replay cost) and a *minority‑coverage channel*
-(oversampling, paid for in replayed instances). The framework predicts when oversampling
-adds value over re‑evaluation as a function of drift density, minority‑class learnability
-(the joint of imbalance ratio and feature‑conditional separability), and delay relative
-to K. Experiments are implemented in Java on MOA/CapyMOA; analysis and plotting in Python
-over Parquet/CSV outputs on Windows. The repository ships the experimental runners, raw
-per‑instance prediction tables, the extraction scripts that parse run reports into per‑cell
-CSVs, the analysis scripts that run the Wilcoxon and Pareto computations, and the plotting
-script that emits both per‑(dataset, metric) figures and a long‑format CSV of
-apples‑to‑apples Δ values computed on the refinable subset.
+The streams are 12 synthetic ones (SEA and SINE, abrupt and gradual, three drifts each, class ratios
+1:9, 2:8 and 3:7) at delay-to-drift ratios ρ ∈ {0.25, 1.0, 2.0}, and 12 real ones at delays
+δ ∈ {0.1%, 0.5%, 1.0%} of the stream length, each with a no-delay run. Randomised learners are repeated
+with ten seeds. For every (stream, learner, delay, seed) cell the whole-stream G-mean is computed twice:
+on the prediction issued when the instance arrives, and on the prediction made again when its label is
+released (re-evaluation).
+
+Five research questions organise the analysis:
+
+| | Question | Where in the paper |
+|---|---|---|
+| **RQ1** | How does label delay affect accuracy, and does the effect depend on the delay relative to the duration of a drift? | 5.1, 5.2 |
+| **RQ2** | Does re-evaluation recover the accuracy lost to delay? | 5.1, 5.2 |
+| **RQ3** | Does oversampling improve on its base learner, and is the improvement the same at arrival as after re-evaluation? | 5.1, 5.2 |
+| **RQ4** | What does oversampling cost in processing time, memory and per-instance latency? | 5.1, 5.3 |
+| **RQ5** | Can the benefit of oversampling be predicted from properties of a stream that can be measured in advance, without running an oversampler? | 5.4 |
+
+The Java side is built on MOA and holds the experiment runners and probes; the Python side
+(`scripts/revision/`) turns their outputs into every table and figure of the paper. The supplementary
+material the paper refers to as S1–S10 is indexed in [`SUPPLEMENT.md`](SUPPLEMENT.md).
 
 ## 2. Methods & datasets at a glance
 
@@ -43,8 +44,9 @@ As wired in the experiment runners (`src/main/java/moa/tasks/`):
 
 | Group | Learners |
 |---|---|
-| **Bare (6)** | `ARF` (AdaptiveRandomForest), `HAT` (HoeffdingAdaptiveTree), `KNN` (kNN), `NV` (NaiveBayes), `OzaBag`, `SWT` (TemporallyAugmentedClassifier over ARF) |
-| **Oversamplers (9)** | `CSMOTE`, `RB` (RebalanceStream), `OOB` (Online Over‑Bagging), `UOB` (Online Under‑Bagging), and `VFCSMOTE_{ARF, HAT, KNN, NV, SWT}` (VFC‑SMOTE paired with each bare learner except OzaBag) |
+| **Plain (6)** | `ARF` (AdaptiveRandomForest), `HAT` (HoeffdingAdaptiveTree), `KNN` (kNN), `NV` (NaiveBayes, NB in the paper), `OzaBag`, `SWT` (TemporallyAugmentedClassifier over ARF) |
+| **Oversamplers (9)** | `VFCSMOTE_{ARF, HAT, KNN, NV, SWT}` (VFC‑SMOTE on each plain learner except OzaBag), `CSMOTE` (C‑SMOTE on its default base, ARF), `CSMOTE_HAT` (C‑SMOTE on HAT), `OOB` (Online Over‑Bagging), `UOB` (Online Under‑Bagging) |
+| **Inactive** | `RB`, `RB_HAT` (RebalanceStream): run, but generated no instances; excluded from the comparisons |
 
 The imbalanced‑learning classifiers are implemented **in this repo** under
 `src/main/java/moa/classifiers/`: `VFCSMOTE`, `CSMOTE`, `RebalanceStream`, `OOB`, `UOB`
@@ -60,20 +62,18 @@ Per‑learner oversampling cost is read back through
 
 ### Synthetic streams
 
-SEA streams in ARFF, 100,000 instances each, drift centred at step 50,000:
+Twelve multi-drift streams in ARFF, 100,000 instances each, written by `GenerateMultiDriftStream`
+(`data/synthetic_multidrift/`):
 
 | Property | Value |
 |---|---|
-| Families | `sea_*` (abrupt) and `seaG_*` (gradual) |
-| Imbalance ratios | 1:9, 2:8, 3:7 (filenames `sea_1,9.arff`, `sea_2,8.arff`, `sea_3,7.arff`, …) |
-| Drift protocol | abrupt: reset metrics at t = 50,000; gradual: suppress metrics t ∈ [45,000, 55,000), reset at t = 55,000 |
-| Drift width W | 10,000 (used by the ρ delay policy: Δ = round(ρ·W)) |
-| Delay ratios ρ | 0.25, 1.0, 2.0 (plus ρ = 0 synchronous baseline in the delay runner) |
+| Generators | SEA and SINE |
+| Drift profile | abrupt (`sea_*`, `sine_*`) and gradual (`seaG_*`, `sineG_*`), three drifts per stream |
+| Class ratios | 1:9, 2:8, 3:7 (filenames `sea_1,9.arff`, `sineG_3,7.arff`, …), fixed along the stream |
+| Delay | ρ ∈ {0.25, 1.0, 2.0} times the drift width W = 10,000, plus the no-delay run ρ = 0 |
 
-> The stream/folder arrays in the runners also contain the `sine_*` family, a 4:6 ratio,
-> and three drift‑type folders (`P.y. cd`, `P.x_y. cd`, `P.y_x. cd`); the canonical runs
-> use the SEA subset above. Re‑enable the others by uncommenting entries in the runner's
-> `STREAMS` / `DRIFT_FOLDERS` arrays.
+The single-drift SEA streams of the first version are still in `data/synthetic/`; the paper does not
+use them.
 
 ### Real datasets
 
@@ -97,13 +97,13 @@ ARFF files, sizes as declared in the runner registries:
 The last six were added in the revision; their source and download link are listed in
 `data/real/readme..txt`.
 
-Delays are a percentage of stream size for fair cross‑dataset comparison:
-δ ∈ {0.1%, 0.5%, 1.0%} (plus 0% baseline in the delay runner). The canonical
-delay/re‑eval runners are wired to Covertype / Insects / CreditCard; the drift‑probe
-covers all six; the archived `legacy/RunnerReal*` cover Elec / KDDCup / PAKDD.
+Delays are a percentage of the stream length, so that streams of different length are comparable:
+δ ∈ {0.1%, 0.5%, 1.0%}, plus the no-delay run. All runners and probes cover the twelve streams.
 
-> **The datasets are not shipped in this repository.** The runners read them from external
-> absolute paths (see §5).
+> **Most stream files are not shipped in this repository** (size). `Elec.arff`, `PAKDD.arff` and the
+> single-drift SEA files are; the others are obtained from the sources in `data/real/readme..txt`, and the
+> multi-drift synthetic streams are regenerated with `GenerateMultiDriftStream`. Pass their location to
+> the runners with `-d` (see §5).
 
 ## 3. Repo layout
 
@@ -117,16 +117,27 @@ covers all six; the archived `legacy/RunnerReal*` cover Elec / KDDCup / PAKDD.
 │   └── tasks/                  Experiment entry points
 │       ├── EvaluatePrequentialDelayedVFCSMOTE.java   MOA Task (CLI-runnable)
 │       ├── Runner{Synthetic,Real}{Delay,Reeval}.java parameterised batch MOA tasks
-│       ├── RunnerRealDriftDetectionHTADWIN.java      drift characterisation
+│       ├── GenerateMultiDriftStream.java             writes the multi-drift synthetic streams
+│       ├── RunnerMemoryProbe.java                    model size and buffer along a stream (RQ4)
+│       ├── RunnerLatencyProbe.java                   time of every single instance (RQ4)
+│       ├── RunnerRealDriftDetectionHTADWIN.java      drift characterisation (error drifts)
+│       ├── RunnerRealPriorDriftADWIN.java            changes in the label stream (class prior)
 │       ├── VFCSMOTE*Policy.java                      pluggable label-delay policies
 │       └── legacy/             superseded runners, kept for provenance (not maintained)
+├── SUPPLEMENT.md               index of the supplementary material S1–S10
+├── results/tables/revision/    every table of the paper and the supplement (CSV, LaTeX)
+├── results/figures/revision/   every figure of the paper and the supplement
 └── scripts/                    Python analysis (see scripts/README.md, requirements.txt)
+    ├── revision/               analysis of the paper: tables, tests and figures for RQ1–RQ5
     ├── analysis/               delay-effect plots, Pareto, overhead, G-mean metrics, utils
     ├── extraction/             extract_rq3_real_datasets.py, extract_rq4_real_datasets.py
     ├── real/                   analyze_real*, analyze_rq3_real_datasets, recovery analyses
     ├── synthetic/              recovery & validation analyses
     └── transformation/         csv_to_arff.py, csv_to_parquet.py
 ```
+
+`scripts/revision/` is the pipeline behind the paper; the other script folders belong to the first
+version and are kept for provenance.
 
 The `moa.tasks.legacy` package holds earlier versions of the runners (e.g. `RunnerAll`,
 `RunnerValidation`, `RunnerReal`) that were superseded by the canonical set in §6. They
@@ -208,8 +219,9 @@ Common options (omit them to use the paper-scope defaults):
 | `-l` | learner keys, `;`-separated (e.g. `ARF;VFCSMOTE_ARF`) |
 | `-s` | streams (synthetic) or datasets (real), `;`-separated |
 | `-r` | delays — `rhos` (synthetic) or `deltaPercents` (real), `;`-separated |
+| `-S` | random seeds, `;`-separated (the paper uses `1;2;3;4;5;6;7;8;9;10`); learners without randomness are run once |
 | `-t` | worker threads |
-| `-k` | re-evaluation interval K (re-eval tasks only) |
+| `-k` | ignored; kept for compatibility. Re-evaluation happens once per instance, when its label is released |
 
 List options are **semicolon**-separated, because SEA/SINE ARFF filenames embed a comma in
 the imbalance ratio (`sea_1,9.arff`). Each runner also keeps a `static main()`, so it can
@@ -228,16 +240,18 @@ actually exercised (it stays 0 for ARF and the bare learners).
 
 ## 6. Experiments reference (canonical tasks)
 
-| Task (`moa.tasks.*`) | What it runs | RQ | Synthetic / Real | Outputs |
+| Task (`moa.tasks.*`) | What it runs | RQ | Track | Outputs |
 |---|---|---|---|---|
-| `EvaluatePrequentialDelayedVFCSMOTE` | One configurable prequential run with a pluggable delay policy; CLI via `DoTask`. The reusable evaluation harness behind the batch runners. | RQ1 | either (any ARFF) | one metrics CSV (`-o`) |
-| `RunnerSyntheticDelay` | Synthetic delay sweep over SEA streams × 15 learners × ρ; logs per‑release events (`t_arrival, t_release, true_class, pred_class`) and cumulative synthetic/resample counts. | RQ1 (feeds RQ3) | Synthetic | `…__rho{ρ}.csv` + `…__replayStats.csv` |
-| `RunnerSyntheticReeval` | Adds the K = 100 re‑evaluation window on synthetic streams: re‑predicts pending instances as the model updates during the delay. Skips ρ = 0. | RQ2 (feeds RQ3) | Synthetic | `…__refined.csv` (`instance_id, t_arrival, t_refinement, arrival_pred, refined_pred, delta_t`) |
-| `RunnerRealDelay` | Real‑dataset delay sweep (δ% of stream size) × 15 learners; per‑release events + replay counts. Robust, set‑based resume checkpoint. | RQ1, RQ3 | Real | `…__delta{δ}pct.csv` + `…__replayStats.csv` |
-| `RunnerRealReeval` | K = 100 re‑evaluation on real datasets; refined predictions only (arrival/replay data come from `RunnerRealDelay`). Skips δ = 0. | RQ2, RQ3 | Real | `…__refined.csv` |
-| `RunnerRealDriftDetectionHTADWIN` | Drift characterisation: a plain Hoeffding Tree probe with ADWIN on its 0/1‑loss stream counts change points and tracks windowed accuracy. No delay, no oversampling. | supports RQ3/RQ4 | Real | `drift_summary.csv`, `drift_events.csv`, `accuracy_trace.csv` |
+| `GenerateMultiDriftStream` | Writes a SEA or SINE stream with several abrupt or gradual drifts and a fixed class ratio. | setup | Synthetic | one ARFF file |
+| `EvaluatePrequentialDelayedVFCSMOTE` | One configurable prequential run with a pluggable delay policy; CLI via `DoTask`. | RQ1 | either | one metrics CSV (`-o`) |
+| `RunnerSyntheticDelay`, `RunnerRealDelay` | Delay sweep over streams × learners × delays × seeds. Records, for every instance, the prediction issued at arrival, and the CPU time of the run. | RQ1, RQ3, RQ4 (time) | Synthetic, Real | one CSV per cell + `…__replayStats.csv`, `…__costStats.csv` |
+| `RunnerSyntheticReeval`, `RunnerRealReeval` | The same sweep with re-evaluation: each instance is predicted again when its label is released. | RQ2, RQ3, RQ5 | Synthetic, Real | `…__refined.csv` per cell |
+| `RunnerMemoryProbe` | Model size and number of buffered instances along each real stream, under a 1 GB budget. | RQ4 (memory) | Real | size readings per learner and stream |
+| `RunnerLatencyProbe` | Time of every single instance under the delay protocol; one learner and one delay per JVM. | RQ4 (latency) | Real | windowed and per-step latency CSVs |
+| `RunnerRealDriftDetectionHTADWIN` | A Hoeffding tree with ADWIN on its error stream counts change points. No delay, no oversampling. | RQ5 (drift density) | Real | `drift_summary.csv`, `drift_events.csv`, `accuracy_trace.csv` |
+| `RunnerRealPriorDriftADWIN` | ADWIN on the label stream, as C-SMOTE uses it, and the buffer that follows from it. No learner. | RQ4, RQ5 | Real | `prior_drift_*.csv` |
 
-The arrival‑time predictions (`RunnerSyntheticDelay` / `RunnerRealDelay`) and the refined
-predictions (`RunnerSyntheticReeval` / `RunnerRealReeval`) are the two halves the Python
-extraction/analysis scripts compare to answer RQ1–RQ4. Earlier runner variants live in
-`moa.tasks.legacy` and are retained only for provenance.
+From these outputs the scripts in `scripts/revision/` compute the tables, tests and figures
+(`scripts/README.md` gives the order). RQ5 needs no run of its own: the pilot recall of a plain learner
+and the later gain of an oversampler are both read from the re-evaluation outputs. Earlier runner
+variants live in `moa.tasks.legacy` and are retained only for provenance.
