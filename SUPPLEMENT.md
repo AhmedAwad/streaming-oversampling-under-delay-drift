@@ -1,7 +1,7 @@
 # Supplementary material
 
 Supplement to *"When Does Oversampling Help? Imbalanced Data Streams Under Label Delay and Concept Drift"*.
-The paper refers to the items below as **S1–S9**. Every table is given as CSV and, where a typeset version exists,
+The paper refers to the items below as **S1–S10**. Every table is given as CSV and, where a typeset version exists,
 as LaTeX (`.tex`, same name). All files are produced by the scripts in [`scripts/revision/`](scripts/revision/)
 (see [`scripts/README.md`](scripts/README.md) for how to regenerate them).
 
@@ -36,6 +36,9 @@ Learner names in the files: `NV` = naive Bayes (NB in the paper), `VFCSMOTE_X` =
 
 | File | Content |
 |---|---|
+| `real_levels_common` | G-mean at arrival and after re-evaluation per learner and delay, mean over the eleven streams that every learner completed (Table 3 of the paper) |
+| `real_levels_amazonemployee.csv` | The same levels on AmazonEmployee, the stream left out of that mean |
+| `figures/revision/real_levels_by_dataset.pdf` | G-mean at arrival against the delay, one panel per stream |
 | `real_levels`, `real_levels_by_dataset` | G-mean at arrival and after re-evaluation per learner and delay; per dataset |
 | `real_rq1_tests` | Loss from no delay to 1% per learner; `p_holm_active` is the correction over the 15 active learners used in the paper |
 | `real_rq2_tests`, `real_dG_by_dataset` | Re-evaluation gain per learner and delay (45 active cells); per dataset |
@@ -47,6 +50,7 @@ Learner names in the files: `NV` = naive Bayes (NB in the paper), `VFCSMOTE_X` =
 |---|---|
 | `real_gain_arrival`, `real_gain_arrival_by_dataset` | Gain at arrival, tests, wins/ties/losses per cell; per dataset |
 | `real_gain_refined`, `real_gain_refined_by_dataset` | The same after re-evaluation |
+| `real_level_gain_common.csv` | Gain after re-evaluation and time ratio on the eleven streams that every learner completed (gain and time columns of Table 3) |
 | `real_did` | Difference-in-differences per pair and delay (27 cells) |
 | `real_reeval_base_vs_oversampler` | Re-evaluated base learner against the oversampler at arrival |
 
@@ -57,6 +61,7 @@ Learner names in the files: `NV` = naive Bayes (NB in the paper), `VFCSMOTE_X` =
 | `real_cost_ratio`, `real_cost_ratio_by_dataset` | Mean CPU time per instance relative to the base learner; per dataset |
 | `real_cost_ms_per_instance` | Mean CPU time per instance per learner and dataset |
 | `real_pareto_counts` | Number of datasets on which each learner is Pareto-optimal in time and G-mean |
+| `real_pareto_common.csv` | Re-evaluated G-mean, replay ratio and relative time per learner over the eleven common streams (the accuracy-against-cost figure) |
 
 ## S6. Memory (paper: Section 5.3, Table 5, Figure 4)
 
@@ -90,3 +95,11 @@ Learner names in the files: `NV` = naive Bayes (NB in the paper), `VFCSMOTE_X` =
 |---|---|
 | `real_framework_rule.csv` | The three-branch rule of the previous version with fixed thresholds |
 | `real_framework_prefix_rules.csv` | Regret of single defaults, pilot-based selection and the two- and three-branch rules; leave-one-dataset-out and original-six to added-six |
+
+## S10. Variability over seeds (paper: Section 5.2)
+
+| File | Content |
+|---|---|
+| `real_seed_variability.csv`, `synthetic_seed_variability.csv` | Mean and standard deviation over seeds of the G-mean at arrival and after re-evaluation, per stream, learner and delay, with the number of seeds |
+| `real_seed_variability_summary.csv`, `synthetic_seed_variability_summary.csv` | Per learner: median and largest standard deviation over seeds |
+| `real_gain_seed_variability.csv` | Gain of each oversampler over its base learner per dataset: mean and standard deviation over seeds and delays |

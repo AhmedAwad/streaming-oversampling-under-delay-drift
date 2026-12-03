@@ -1,0 +1,16 @@
+,refined_gmean,replay_ratio,rel_cost,pareto_replays,pareto_cpu
+ARF,0.6789,0.0,147.4037,False,False
+HAT,0.6377,0.0,1.6764,False,False
+KNN,0.5745,0.0,33.5127,False,False
+NB,0.6968,0.0,1.0,True,True
+SWT,0.6689,0.0,153.0505,False,False
+OzaBag,0.6126,0.0,3.4166,False,False
+VFC-SMOTE (ARF),0.7001,1.1526,284.7561,False,False
+VFC-SMOTE (HAT),0.662,0.9855,13.7494,False,False
+VFC-SMOTE (KNN),0.6081,1.0615,160.8216,False,False
+VFC-SMOTE (NB),0.72,0.9509,10.3913,False,False
+VFC-SMOTE (SWT),0.7051,1.1878,269.425,False,False
+C-SMOTE (ARF),0.7147,0.6756,307.4291,False,False
+C-SMOTE (HAT),0.7321,0.6756,27.6875,True,False
+OOB,0.8154,13.4085,5.1132,True,True
+UOB,0.7591,6.8437,3.8228,True,True
