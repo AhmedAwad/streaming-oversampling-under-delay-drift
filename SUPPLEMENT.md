@@ -1,0 +1,92 @@
+# Supplementary material
+
+Supplement to *"When Does Oversampling Help? Imbalanced Data Streams Under Label Delay and Concept Drift"*.
+The paper refers to the items below as **S1–S9**. Every table is given as CSV and, where a typeset version exists,
+as LaTeX (`.tex`, same name). All files are produced by the scripts in [`scripts/revision/`](scripts/revision/)
+(see [`scripts/README.md`](scripts/README.md) for how to regenerate them).
+
+Tables are in [`results/tables/revision/`](results/tables/revision/), figures in
+[`results/figures/revision/`](results/figures/revision/).
+
+Learner names in the files: `NV` = naive Bayes (NB in the paper), `VFCSMOTE_X` = VFC-SMOTE on base learner X,
+`CSMOTE` = C-SMOTE on its default base (ARF), `CSMOTE_HAT` = C-SMOTE on HAT, `RB` / `RB_HAT` = RebalanceStream
+(inactive, excluded from the comparisons in the paper).
+
+## S1. Stream profiles (paper: Section 4.1, Table 1)
+
+| File | Content |
+|---|---|
+| `figures/revision/stream_profiles/stream_profile_all.pdf` | Minority arrival, error drifts and label-stream changes along each of the twelve real streams |
+| `figures/revision/stream_profiles/stream_profile_<dataset>.pdf` | The same, one figure per stream |
+| `figures/revision/drift_density.png`, `figures/revision/real_candidates_profile.png` | Drift density of the six original and the six added streams |
+| `tables/revision/real_framework_axes.csv` | Per stream: instances, error drifts and label-stream changes per 1,000 instances, minority share, learnability, best learner |
+
+## S2. Synthetic streams (paper: Section 5.1, Table 2, Figures 1–3)
+
+| File | Content |
+|---|---|
+| `synthetic_levels` | G-mean at arrival and after re-evaluation, and their difference, per learner and delay-to-drift ratio |
+| `synthetic_rq1_tests` | Loss from no delay to the largest delay per learner (Wilcoxon, Holm) |
+| `synthetic_rq2_tests` | Re-evaluation gain per learner and delay (Wilcoxon, Holm) |
+| `synthetic_did` | Difference-in-differences of each oversampler against its base (27 cells, with intervals) |
+| `synthetic_level_gain` | Gain of each oversampler over its base after re-evaluation, time ratio to the base, replay ratio |
+| `synthetic_pareto` | Re-evaluated G-mean, replay ratio, mean time per instance and Pareto status per learner and delay |
+
+## S3. Real streams: delay loss and re-evaluation (paper: Section 5.2, Table 3)
+
+| File | Content |
+|---|---|
+| `real_levels`, `real_levels_by_dataset` | G-mean at arrival and after re-evaluation per learner and delay; per dataset |
+| `real_rq1_tests` | Loss from no delay to 1% per learner; `p_holm_active` is the correction over the 15 active learners used in the paper |
+| `real_rq2_tests`, `real_dG_by_dataset` | Re-evaluation gain per learner and delay (45 active cells); per dataset |
+| `real_coverage_delay`, `real_coverage_reeval` | Number of completed runs per dataset and learner |
+
+## S4. Real streams: oversampler against its base (paper: Section 5.2, Table 4)
+
+| File | Content |
+|---|---|
+| `real_gain_arrival`, `real_gain_arrival_by_dataset` | Gain at arrival, tests, wins/ties/losses per cell; per dataset |
+| `real_gain_refined`, `real_gain_refined_by_dataset` | The same after re-evaluation |
+| `real_did` | Difference-in-differences per pair and delay (27 cells) |
+| `real_reeval_base_vs_oversampler` | Re-evaluated base learner against the oversampler at arrival |
+
+## S5. Real streams: mean cost (paper: Section 5.3, Table 4)
+
+| File | Content |
+|---|---|
+| `real_cost_ratio`, `real_cost_ratio_by_dataset` | Mean CPU time per instance relative to the base learner; per dataset |
+| `real_cost_ms_per_instance` | Mean CPU time per instance per learner and dataset |
+| `real_pareto_counts` | Number of datasets on which each learner is Pareto-optimal in time and G-mean |
+
+## S6. Memory (paper: Section 5.3, Table 5, Figure 4)
+
+| File | Content |
+|---|---|
+| `real_memory_peak` | Peak model size for all 15 learners on the 12 streams, instances reached, peak buffer, budget status |
+| `real_memory_long.csv` | Every size reading along every stream |
+| `real_drift_memory_csmote.csv`, `real_drift_memory_trees.csv`, `real_drift_memory_spearman.csv` | C-SMOTE's buffer against the longest change-free stretch; growth of tree-based models against drift density |
+
+## S7. Per-instance latency on CreditCard (paper: Section 5.3, Figure 5)
+
+| File | Content |
+|---|---|
+| `real_latency_creditcard` | Median, percentiles, mean and longest step per learner; steps above one second and their share of the total time |
+| `real_latency_creditcard_runs.csv` | The same per learner and delay, with the positions of the long steps |
+
+## S8. What predicts the benefit of oversampling (paper: Section 5.4)
+
+| File | Content |
+|---|---|
+| `real_framework_spearman` | Gain of each oversampler against drift density, minority share and learnability |
+| `real_framework_prefix_spearman.csv` | Learnability on a 10% or 20% pilot against the gain on the rest of the stream, for three proxies and two outcome definitions |
+| `real_pilot_lengths.csv`, `real_pilot_per_dataset.csv` | Pilot length in share of the stream, instances per class, instances and drift intervals |
+| `real_pilot_reeval_check.csv` | Pilot scored with re-evaluated predictions against predictions made at arrival, per dataset and delay |
+| `real_pilot_validity_minority100.csv`, `real_pilot_validity_share10.csv` | How long a choice made on the pilot stays valid along the stream |
+| `real_delay_vs_drift.csv` | Delay loss, choice of base learner and oversampling gain against drift density |
+
+## S9. Decision rules (paper: Section 5.4, last paragraph)
+
+| File | Content |
+|---|---|
+| `real_framework_rule.csv` | The three-branch rule of the previous version with fixed thresholds |
+| `real_framework_prefix_rules.csv` | Regret of single defaults, pilot-based selection and the two- and three-branch rules; leave-one-dataset-out and original-six to added-six |
